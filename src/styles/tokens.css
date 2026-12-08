@@ -1,0 +1,35 @@
+/*
+ * Design tokens: "Accent wall" (Direction D).
+ * Change colors and fonts here; Tailwind classes such as bg-navy or text-muted read from this file.
+ */
+@theme {
+  --color-navy: #1e2b45;
+  --color-navy-hover: #2e3d5e;
+  --color-sidebar-text: #c9cfdb;
+  --color-brass: #a8874a;
+  --color-page: #f7f6f2;
+  --color-surface: #ffffff;
+  --color-border: #ddd9d0;
+  --color-ink: #1b1f27;
+  --color-muted: #5a5f69;
+
+  --color-on-track: #2e6b45;
+  --color-on-track-tint: #eaf2ec;
+  --color-at-risk: #8a5a0b;
+  --color-at-risk-tint: #f6eedc;
+  --color-off-track: #9a2b2b;
+  --color-off-track-tint: #f6e5e3;
+
+  --color-strip-green: #5e9c73;
+  --color-strip-amber: #d2a247;
+  --color-strip-red: #b65050;
+  --color-strip-none: #cbd2de;
+
+  --font-serif: 'Libre Caslon Text', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --radius-sm: 3px;
+  --radius: 4px;
+  --radius-md: 4px;
+  --radius-lg: 4px;
+}
