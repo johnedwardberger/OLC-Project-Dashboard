@@ -42,12 +42,12 @@ jobs:
         run: supabase link --project-ref "$SUPABASE_PROJECT_ID"
       - name: Apply database migrations
         if: steps.secrets.outputs.ready == 'true'
-        run: supabase db push --remote --password "$SUPABASE_DB_PASSWORD" --include-all
+        run: supabase db push --remote --password "$SUPABASE_DB_PASSWORD" --include-all --yes
       - name: Deploy Edge Functions
         if: steps.secrets.outputs.ready == 'true'
         run: |
           if ls supabase/functions/*/index.ts >/dev/null 2>&1; then
-            supabase functions deploy --remote --use-api
+            supabase functions deploy --remote --use-api --yes
           else
             echo "No Edge Functions yet."
           fi
