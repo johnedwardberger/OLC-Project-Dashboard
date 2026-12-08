@@ -36,18 +36,18 @@ jobs:
       - uses: supabase/setup-cli@v1
         if: steps.secrets.outputs.ready == 'true'
         with:
-          version: latest
+          version: 3.5.0
       - name: Link project
         if: steps.secrets.outputs.ready == 'true'
-        run: supabase link --project-ref "$SUPABASE_PROJECT_ID" --password "$SUPABASE_DB_PASSWORD"
+        run: supabase link --project-ref "$SUPABASE_PROJECT_ID"
       - name: Apply database migrations
         if: steps.secrets.outputs.ready == 'true'
-        run: supabase db push --password "$SUPABASE_DB_PASSWORD" --include-all
+        run: supabase db push --remote --password "$SUPABASE_DB_PASSWORD" --include-all
       - name: Deploy Edge Functions
         if: steps.secrets.outputs.ready == 'true'
         run: |
           if ls supabase/functions/*/index.ts >/dev/null 2>&1; then
-            supabase functions deploy --project-ref "$SUPABASE_PROJECT_ID"
+            supabase functions deploy --remote --use-api
           else
             echo "No Edge Functions yet."
           fi
