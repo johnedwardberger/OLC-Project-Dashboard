@@ -34,7 +34,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch (e) {
       // A deactivated user is blocked by Row Level Security, so the read returns nothing.
       setProfile(null)
-      setProfileError(e instanceof Error ? e.message : 'Could not load your profile.')
+      const message =
+        e && typeof e === 'object' && 'message' in e && typeof e.message === 'string' ? e.message : String(e)
+      setProfileError(`Could not load your profile: ${message}`)
     }
   }, [])
 
