@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { toast } from 'sonner'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
 import { queryClient } from '@/lib/query-client'
@@ -74,6 +75,36 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     window.addEventListener('focus', onFocus)
     return () => window.removeEventListener('focus', onFocus)
   }, [session, loadProfile])
+
+  // Live updates to the signed-in user's own profile: a role transfer or a
+  // deactivation by the admin reaches this browser without a refresh.
+  const userId = session?.user.id
+  const lastRole = useRef<string | null>(null)
+  const sessionRef = useRef<Session | null>(null)
+  useEffect(() => {
+    lastRole.current = profile?.role ?? null
+    sessionRef.current = session
+  }, [profile?.role, session])
+  useEffect(() => {
+    if (!userId) return
+    const channel = supabase
+      .channel(`profile-${userId}`)
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'profiles', filter: `id=eq.${userId}` },
+        (payload) => {
+          const next = payload.new as Partial<Profile>
+          if (next.role && lastRole.current && next.role !== lastRole.current) {
+            toast.success(next.role === 'admin' ? 'You are now the admin.' : 'You are now a member. The admin role was transferred.')
+          }
+          void loadProfile(sessionRef.current)
+        },
+      )
+      .subscribe()
+    return () => {
+      void supabase.removeChannel(channel)
+    }
+  }, [userId, loadProfile])
 
   const value = useMemo<AuthState>(
     () => ({

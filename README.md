@@ -80,6 +80,36 @@ From now on, you create everyone else's logins inside the app under **Admin → 
 
 ---
 
+## Managing users (Admin page)
+
+Only the admin sees **Admin** in the sidebar.
+
+- **Add user:** enter their name and email, then either **send an invite email** (they choose
+  their own password) or **set a temporary password** that you share with them privately.
+  They must change a temporary password at first sign-in.
+- **Edit:** change someone's name or sign-in email.
+- **Send password reset:** emails them a link to choose a new password.
+- **Deactivate / Reactivate:** the usual way to remove someone. They're signed out at once and
+  can't sign in, but their name stays on everything they did.
+- **Delete permanently:** type their name to confirm. Their work stays, shown as "Former user".
+- **Transfer admin role:** pick an active user, type their name and your own password. They
+  become the admin and you become a member, in one step.
+- The **Audit log** at the bottom of the Admin page records every one of these actions.
+
+You can't deactivate, delete or demote yourself; transfer the admin role first.
+
+The admin actions run as Supabase Edge Functions (`supabase/functions/admin-*`), deployed
+automatically by the **Update Supabase** workflow. Supabase gives them their secret key
+itself; nothing needs to be set. If you later move the app to a different web address, add a
+function secret named `APP_ORIGINS` (Supabase → **Edge Functions → Secrets**) listing the
+address, for example `https://projects.example.com`, so invite and reset links point there.
+
+**Emails:** Supabase's built-in email sender is limited to a few emails per hour. That's fine
+for a small team; for more, connect your own email service under **Authentication → Emails →
+SMTP Settings**.
+
+---
+
 ## Recovering the admin role
 
 If the admin's account is lost, run this one line in the Supabase **SQL Editor**, using the
@@ -114,6 +144,7 @@ npm run dev                  # opens http://localhost:5173/OLC-Project-Dashboard
 | `npm run build` | Production build into `dist/` |
 | `npm run check:bundle` | Fails if a secret key ended up in `dist/` |
 | `npm run test:db` | Database security tests against a throwaway Postgres 16 (set `PGHOST`, `PGPORT`, `PGUSER`) |
+| `deno check supabase/functions/*/index.ts` | Type check the Edge Functions |
 
 All of these run on every pull request.
 
