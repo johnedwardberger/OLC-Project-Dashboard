@@ -31,7 +31,7 @@ export function UserMenu() {
           <div className="flex items-center gap-2 text-sm font-semibold text-ink">
             {profile.display_name || profile.email}
             {isAdmin(profile) ? (
-              <span className="rounded-sm border border-brass/50 px-1.5 text-[10px] font-semibold tracking-[.08em] text-brass uppercase">
+              <span className="rounded-sm border border-brass/50 px-1.5 text-[10px] font-semibold tracking-[.08em] text-navy uppercase">
                 Admin
               </span>
             ) : null}

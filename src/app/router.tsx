@@ -11,6 +11,7 @@ const DeactivatedPage = lazy(() => import('@/features/auth/DeactivatedPage'))
 const DashboardPage = lazy(() => import('@/features/dashboard/DashboardPage'))
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage'))
 const NotFoundPage = lazy(() => import('./NotFoundPage'))
+const AdminPage = lazy(() => import('@/features/admin/AdminPage'))
 
 export function buildRouter(initialRoute?: string, linkError?: string) {
   const router = createHashRouter([
@@ -41,7 +42,7 @@ export function buildRouter(initialRoute?: string, linkError?: string) {
             { path: '/settings', element: <SettingsPage />, handle: { title: 'Settings' } },
             {
               element: <RequireAdmin />,
-              children: [{ path: '/admin/*', element: <Pending.AdminPage />, handle: { title: 'Admin' } }],
+              children: [{ path: '/admin/*', element: <AdminPage />, handle: { title: 'Admin' } }],
             },
             { path: '*', element: <NotFoundPage />, handle: { title: 'Not found' } },
           ],
