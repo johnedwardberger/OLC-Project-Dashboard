@@ -1,0 +1,60 @@
+import { lazy } from 'react'
+import { createHashRouter, Navigate } from 'react-router-dom'
+import { AppShell } from './AppShell'
+import { RedirectIfSignedIn, RequireAdmin, RequireAuth } from './guards'
+import * as Pending from './pages'
+
+const SignInPage = lazy(() => import('@/features/auth/SignInPage'))
+const ForgotPasswordPage = lazy(() => import('@/features/auth/ForgotPasswordPage'))
+const SetPasswordPage = lazy(() => import('@/features/auth/SetPasswordPage'))
+const DeactivatedPage = lazy(() => import('@/features/auth/DeactivatedPage'))
+const DashboardPage = lazy(() => import('@/features/dashboard/DashboardPage'))
+const SettingsPage = lazy(() => import('@/features/settings/SettingsPage'))
+const NotFoundPage = lazy(() => import('./NotFoundPage'))
+
+export function buildRouter(initialRoute?: string, linkError?: string) {
+  const router = createHashRouter([
+    {
+      element: <RedirectIfSignedIn />,
+      children: [
+        { path: '/sign-in', element: <SignInPage /> },
+        { path: '/forgot-password', element: <ForgotPasswordPage /> },
+      ],
+    },
+    { path: '/deactivated', element: <DeactivatedPage /> },
+    // Reached from emailed links; the session was stored before the router mounted.
+    { path: '/reset-password', element: <SetPasswordPage variant="reset" /> },
+    { path: '/set-password', element: <SetPasswordPage variant="invite" /> },
+    {
+      element: <RequireAuth />,
+      children: [
+        { path: '/change-password', element: <SetPasswordPage variant="forced" /> },
+        {
+          element: <AppShell />,
+          children: [
+            { path: '/', element: <DashboardPage />, handle: { title: 'Dashboard' } },
+            { path: '/projects', element: <Pending.ProjectsPage />, handle: { title: 'Projects' } },
+            { path: '/kanban', element: <Pending.KanbanPage />, handle: { title: 'Kanban' } },
+            { path: '/timeline', element: <Pending.TimelinePage />, handle: { title: 'Timeline' } },
+            { path: '/calendar', element: <Pending.CalendarPage />, handle: { title: 'Calendar' } },
+            { path: '/reports', element: <Pending.ReportsPage />, handle: { title: 'Reports' } },
+            { path: '/settings', element: <SettingsPage />, handle: { title: 'Settings' } },
+            {
+              element: <RequireAdmin />,
+              children: [{ path: '/admin/*', element: <Pending.AdminPage />, handle: { title: 'Admin' } }],
+            },
+            { path: '*', element: <NotFoundPage />, handle: { title: 'Not found' } },
+          ],
+        },
+      ],
+    },
+    { path: '/index.html', element: <Navigate to="/" replace /> },
+  ])
+
+  if (linkError) {
+    void router.navigate('/sign-in', { replace: true, state: { linkError } })
+  } else if (initialRoute) {
+    void router.navigate(initialRoute, { replace: true })
+  }
+  return router
+}

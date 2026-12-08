@@ -1,0 +1,48 @@
+@import 'tailwindcss';
+@import './styles/tokens.css';
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/inter/700.css';
+@import '@fontsource/libre-caslon-text/400.css';
+@import '@fontsource/libre-caslon-text/700.css';
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-page text-ink font-sans antialiased;
+    font-size: 14px;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-serif;
+  }
+  /* Visible navy focus ring, 2px, on every focusable element */
+  :focus-visible {
+    outline: 2px solid var(--color-navy);
+    outline-offset: 2px;
+  }
+  .on-navy :focus-visible {
+    outline-color: #ffffff;
+  }
+}
+
+@layer components {
+  /* 11px uppercase labels for sections and table headers */
+  .label-caps {
+    @apply text-[11px] font-semibold uppercase text-muted;
+    letter-spacing: 0.08em;
+  }
+  /* Page titles carry the only ornament: a brass hairline */
+  .page-title {
+    @apply font-serif text-[28px] leading-tight font-normal text-ink;
+    border-bottom: 2px solid var(--color-brass);
+    padding-bottom: 6px;
+    align-self: flex-start;
+  }
+}
