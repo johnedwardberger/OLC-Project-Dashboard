@@ -3,7 +3,7 @@
 A web app for tracking projects by phase, health and milestones. It replaces a
 spreadsheet. The full brief is in [SPEC.md](SPEC.md).
 
-- **Live app:** https://johnedwardberger.github.io/OLC-Project-Dashboard/
+- **Live app:** https://olc-projectdashboard.github.io/OLC-Project-Dashboard/
 - **Built with:** React, TypeScript, Vite and Tailwind CSS, hosted on GitHub Pages.
   Supabase provides the database, logins and file storage.
 
@@ -27,7 +27,7 @@ In the Supabase dashboard:
 1. **Authentication → Sign In / Providers:** turn off **Allow new users to sign up**.
    Only the admin creates accounts.
 2. **Authentication → URL Configuration:**
-   - **Site URL:** `https://johnedwardberger.github.io/OLC-Project-Dashboard/`
+   - **Site URL:** `https://olc-projectdashboard.github.io/OLC-Project-Dashboard/`
    - **Redirect URLs:** add the same address, plus `http://localhost:5173/OLC-Project-Dashboard/`
      if you run the app on your own computer.
 
@@ -279,7 +279,7 @@ Administrator or Global Administrator).
 2. **Name:** `OLC Project Dashboard`. **Supported account types:** *Accounts in this
    organizational directory only (single tenant)*.
 3. **Redirect URI:** choose **Single-page application (SPA)** and enter exactly
-   `https://johnedwardberger.github.io/OLC-Project-Dashboard/auth-redirect.html`
+   `https://olc-projectdashboard.github.io/OLC-Project-Dashboard/auth-redirect.html`
    (if the site moves to its own domain, add that address too). Click **Register**.
 4. Open **API permissions** › **Add a permission** › **Microsoft Graph** › **Delegated
    permissions**, and add these read-only permissions (User.Read is already there):

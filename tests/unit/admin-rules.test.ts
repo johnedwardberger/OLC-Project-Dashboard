@@ -43,9 +43,9 @@ describe('admin Edge Function rules', () => {
   })
 
   it('only redirects emailed links back to the app', () => {
-    const allowed = ['https://johnedwardberger.github.io']
-    expect(cleanRedirect('https://johnedwardberger.github.io/OLC-Project-Dashboard/', allowed)).toBe(
-      'https://johnedwardberger.github.io/OLC-Project-Dashboard/',
+    const allowed = ['https://olc-projectdashboard.github.io']
+    expect(cleanRedirect('https://olc-projectdashboard.github.io/OLC-Project-Dashboard/', allowed)).toBe(
+      'https://olc-projectdashboard.github.io/OLC-Project-Dashboard/',
     )
     expect(cleanRedirect('https://evil.example.com/', allowed)).toBeUndefined()
     expect(cleanRedirect(undefined, allowed)).toBeUndefined()
