@@ -156,8 +156,8 @@ The home page shows, for active (non-archived) projects:
   tasks, and milestones due in the next 14 days.
 - **Projects**, grouped by sector when projects have sectors. Each sector heading shows one
   colored dot per project and a count such as "1 off track · 2 at risk", so health is visible
-  even when the sector is collapsed (click the heading; the page remembers this in your
-  browser). Each project is one line, worst health first: health dot, name, phase and lead,
+  without opening it. Sectors start closed; click a heading to open it (the page remembers which
+  ones you opened, in your browser). Each project is one line, worst health first: health dot, name, phase and lead,
   flags for **Stale**, **Slipped**, overdue tasks and high risks, a 12-week **health strip**
   (one block per week, colored by that week's last status update; grey means no update that
   week, and hovering shows the update) and its health. Click the arrow to open its details in

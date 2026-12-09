@@ -48,16 +48,24 @@ test('the dashboard lists projects by sector with details folded in', async ({ p
   await page.goto('./')
   const panel = page.getByRole('region', { name: 'Projects' })
   const sector = panel.getByRole('button', { name: /National Engagement/ })
-  await expect(sector).toHaveAttribute('aria-expanded', 'true')
+  // Sectors start closed, with their health still showing.
+  await expect(sector).toHaveAttribute('aria-expanded', 'false')
   await expect(panel.getByText('1 at risk')).toBeVisible()
+  await expect(panel.getByRole('link', { name: 'Website redesign' })).toHaveCount(0)
+
+  // An opened sector stays open after a reload.
+  await sector.click()
+  await page.reload()
+  await expect(panel.getByRole('button', { name: /National Engagement/ })).toHaveAttribute('aria-expanded', 'true')
 
   // Details open in place.
   await panel.getByRole('button', { name: 'Show details for Website redesign' }).click()
   await expect(panel.getByText('Latest update')).toBeVisible()
 
-  // A collapsed sector stays collapsed after a reload.
+  // Closing it again is remembered too.
   await sector.click()
   await expect(panel.getByRole('link', { name: 'Website redesign' })).toHaveCount(0)
   await page.reload()
-  await expect(page.getByRole('region', { name: 'Projects' }).getByRole('button', { name: /National Engagement/ })).toHaveAttribute('aria-expanded', 'false')
+  await expect(panel.getByRole('button', { name: /National Engagement/ })).toHaveAttribute('aria-expanded', 'false')
+
 })
