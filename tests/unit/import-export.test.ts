@@ -48,6 +48,36 @@ describe('column matching', () => {
   })
 })
 
+describe('sectors', () => {
+  it('matches a mission-theme sheet: theme to sector, initiative to name, primary contact to lead', () => {
+    const m = autoMap(['Main Mission Theme', 'Initiative', 'Primary Contact', 'Secondary Contact', 'Action Items', 'Owner', 'Activity Log'], PROJECT_FIELDS)
+    expect(m).toEqual(['sector', 'name', 'lead', null, null, null, null])
+  })
+
+  it('treats a row with only a sector as a heading for the projects under it', () => {
+    const grid: Grid = [
+      ['Main Mission Theme', 'Initiative', 'Primary Contact'],
+      ['Liberty, Civics and Private Enterprise', null, null],
+      [null, 'PAIR', 'Pat Morgan'],
+      [null, 'FIRE', null],
+      ['International Partnerships', null, null],
+      [null, 'India', null],
+      ['Board', 'December Board Mtg', null],
+      [null, 'Cambridge', null],
+    ]
+    const rows = prepareProjects(dataRows(grid), autoMap(headersOf(grid), PROJECT_FIELDS), { people, phases, defaultPhase: 'Planning' })
+    expect(rows.map((r) => [r.record?.name, r.record?.sector])).toEqual([
+      ['PAIR', 'Liberty, Civics and Private Enterprise'],
+      ['FIRE', 'Liberty, Civics and Private Enterprise'],
+      ['India', 'International Partnerships'],
+      ['December Board Mtg', 'Board'],
+      ['Cambridge', 'International Partnerships'],
+    ])
+    expect(rows[0]!.record?.lead).toBe('u2')
+    expect(rows.every((r) => r.issues.length === 0)).toBe(true)
+  })
+})
+
 describe('date cells', () => {
   it('reads the common formats', () => {
     expect(parseDateCell('2027-01-04')).toBe('2027-01-04')
@@ -148,12 +178,12 @@ describe('CSV export', () => {
 
   it('exports projects with the same headers the import understands', () => {
     const csv = projectsCsv(
-      [{ name: 'Portal', client: '', phase: 'Design', health: 'at_risk', lead: 'u2', start_date: '2027-01-04', target_date: null, tags: ['web', 'ops'], archived: false, description: '' } as unknown as Project],
+      [{ name: 'Portal', sector: 'Outreach', client: '', phase: 'Design', health: 'at_risk', lead: 'u2', start_date: '2027-01-04', target_date: null, tags: ['web', 'ops'], archived: false, description: '' } as unknown as Project],
       people,
     )
     const [head, row] = csv.split('\r\n')
-    expect(autoMap(head!.split(','), PROJECT_FIELDS).filter(Boolean)).toHaveLength(9)
-    expect(row).toBe('Portal,,Design,At risk,Pat Morgan,2027-01-04,,"web, ops",No,')
+    expect(autoMap(head!.split(','), PROJECT_FIELDS).filter(Boolean)).toHaveLength(10)
+    expect(row).toBe('Portal,Outreach,,Design,At risk,Pat Morgan,2027-01-04,,"web, ops",No,')
     expect(exportFileName('Website redesign tasks', new Date(2026, 11, 9))).toBe('website-redesign-tasks-2026-12-09.csv')
   })
 })

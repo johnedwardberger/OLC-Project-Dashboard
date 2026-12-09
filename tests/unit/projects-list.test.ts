@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { activeFilterCount, allTags, emptyFilters, filterProjects, sortProjects } from '@/features/projects/list-logic'
+import { activeFilterCount, allSectors, allTags, emptyFilters, filterProjects, groupBySector, NO_SECTOR, sortProjects } from '@/features/projects/list-logic'
 import type { Project } from '@/features/projects/types'
 import { parseTags } from '@/lib/tags'
 
@@ -8,6 +8,7 @@ function project(p: Partial<Project> & { name: string }): Project {
     id: p.name,
     description: '',
     client: '',
+    sector: '',
     lead: null,
     phase: 'Planning',
     health: 'on_track',
@@ -77,5 +78,33 @@ describe('tags', () => {
 
   it('collects every tag once', () => {
     expect(allTags(projects)).toEqual(['print', 'Web'])
+  })
+})
+
+describe('sectors', () => {
+  const list = [
+    project({ name: 'India', sector: 'International Partnerships' }),
+    project({ name: 'Bills', sector: '' }),
+    project({ name: 'PAIR', sector: 'Liberty, Civics' }),
+    project({ name: 'Cambridge', sector: 'international partnerships' }),
+  ]
+
+  it('lists each sector once, A to Z', () => {
+    expect(allSectors(list)).toEqual(['International Partnerships', 'Liberty, Civics'])
+  })
+
+  it('groups in sector order, keeps row order inside a group, and puts No sector last', () => {
+    expect(groupBySector(list).map((g) => [g.sector, g.projects.map((p) => p.name)])).toEqual([
+      ['International Partnerships', ['India', 'Cambridge']],
+      ['Liberty, Civics', ['PAIR']],
+      ['', ['Bills']],
+    ])
+  })
+
+  it('filters by a sector, ignoring case, or by no sector', () => {
+    expect(filterProjects(list, { ...emptyFilters, sector: 'INTERNATIONAL partnerships' }).map((p) => p.name)).toEqual(['India', 'Cambridge'])
+    expect(filterProjects(list, { ...emptyFilters, sector: NO_SECTOR }).map((p) => p.name)).toEqual(['Bills'])
+    expect(filterProjects(list, { ...emptyFilters, search: 'liberty' }).map((p) => p.name)).toEqual(['PAIR'])
+    expect(activeFilterCount({ ...emptyFilters, sector: NO_SECTOR })).toBe(1)
   })
 })

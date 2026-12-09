@@ -115,6 +115,13 @@ SMTP Settings**.
 - **Projects** lists every active project. Sort by any column header, filter by phase, health,
   lead or tag, and change phase, health, lead and dates right in the table. Tick **Show
   archived** to see archived projects.
+- **Sectors** nest projects under a mission theme (for example *International Partnerships*).
+  Set a project's sector in **New project** or **Edit**; type a new name to start a sector. The
+  list is grouped by sector: click a sector's heading to collapse or expand it (the page remembers
+  this in your browser), or click a sector chip above the table to show only that sector. Untick
+  **Group by sector** for one flat list. Every sector move is in the project's **Activity**.
+- **Import from Excel** understands a sheet laid out like *Main Mission Theme | Initiative*: a row
+  that holds only a theme becomes the sector for the initiatives below it, until the next theme.
 - A project's page shows its details, milestones and status updates. **Post status update**
   records where the project stands and sets its health; every update keeps the health at that
   moment, which later feeds the health history.

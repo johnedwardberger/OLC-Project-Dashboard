@@ -9,9 +9,10 @@ import type { Task } from '@/features/tasks/types'
 /** Column names match the import wizard, so an export can be edited and imported again. */
 export function projectsCsv(projects: Project[], people: Person[] | undefined): string {
   return toCsv(
-    ['Name', 'Client', 'Phase', 'Health', 'Lead', 'Start date', 'Target date', 'Tags', 'Archived', 'Description'],
+    ['Name', 'Sector', 'Client', 'Phase', 'Health', 'Lead', 'Start date', 'Target date', 'Tags', 'Archived', 'Description'],
     projects.map((p): CsvValue[] => [
       p.name,
+      p.sector,
       p.client,
       p.phase,
       healthLabel(p.health),

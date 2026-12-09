@@ -138,6 +138,7 @@ function ProjectView({ project }: { project: Project }) {
             {stale ? <StaleFlag /> : null}
           </div>
           <dl className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+            {project.sector ? <Meta label="Sector">{project.sector}</Meta> : null}
             <Meta label="Phase">{project.phase}</Meta>
             <Meta label="Lead">{project.lead ? personName(people, project.lead) : 'No lead'}</Meta>
             {dates ? <Meta label="Dates">{dates}</Meta> : null}

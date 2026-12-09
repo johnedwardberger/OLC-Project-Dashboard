@@ -18,6 +18,7 @@ const session = { access_token: jwt, refresh_token: 'r', expires_at: 4102444800,
 const project = (o: Record<string, unknown>) => ({
   description: '',
   client: '',
+  sector: '',
   lead: ME,
   phase: 'Planning',
   health: 'on_track',
@@ -73,8 +74,8 @@ export const seed = () => ({
     },
   ],
   projects: [
-    project({ id: 'w1', name: 'Website redesign', phase: 'Design', health: 'at_risk', tags: ['web'] }),
-    project({ id: 'a2', name: 'Annual audit', lead: 'p2', phase: 'In progress', tags: ['finance'] }),
+    project({ id: 'w1', name: 'Website redesign', sector: 'National Engagement', phase: 'Design', health: 'at_risk', tags: ['web'] }),
+    project({ id: 'a2', name: 'Annual audit', sector: 'OLC Administration', lead: 'p2', phase: 'In progress', tags: ['finance'] }),
   ],
   tasks: [
     task({ id: 't1', project_id: 'w1', title: 'Draft navigation options', status: 'doing', priority: 'high' }),

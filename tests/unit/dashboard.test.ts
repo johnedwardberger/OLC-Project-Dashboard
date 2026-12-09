@@ -17,7 +17,7 @@ const now = new Date(2026, 11, 9, 10) // Wed Dec 9, 2026
 const iso = (y: number, m: number, d: number) => new Date(y, m - 1, d, 12).toISOString()
 
 const project = (p: Partial<Project> & { id: string }): Project => ({
-  name: p.id, description: '', client: '', lead: null, phase: 'Design', health: 'on_track', start_date: null, target_date: null,
+  name: p.id, description: '', client: '', sector: '', lead: null, phase: 'Design', health: 'on_track', start_date: null, target_date: null,
   tags: [], archived: false, enabled_tools: [], created_at: iso(2026, 9, 1), updated_at: '', created_by: null, ...p,
 })
 const task = (t: Partial<Task> & { id: string }): Task => ({
