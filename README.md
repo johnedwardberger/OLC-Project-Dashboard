@@ -211,6 +211,20 @@ Turning a tool off hides its tab but keeps its data.
   their tasks in To do; **Save this project's tasks** turns a project's tasks into a new template.
   A "Project kickoff" template is included to start with.
 
+## Tracking
+
+- **Task flow:** the Dashboard and each project's Overview show a chart of tasks opened and
+  completed each week over the last 12 weeks, plus how many are open now.
+- **Metrics:** any number you want to track over time, such as sign-ups, donors or cost. A metric
+  belongs to one project (added on its Overview) or to the whole organization (added on the
+  **Metrics** page, reached from the Dashboard). Give it a unit, an optional target and whether
+  higher or lower is better, then **Log value** with a date and an optional note. The card shows
+  the latest value, the change since the last one, whether the target is met, and a line chart
+  with the target as a dashed line. **Pin** a metric to show it in the Dashboard's Key metrics.
+- **Alerts:** a project with no status update for the number of days set in Settings (14 by
+  default) gets a **Stale** flag on the Projects list and its page. A task Blocked for longer than
+  the Settings limit (7 days by default) gets a **Blocked Nd** flag on the board and the list.
+
 ---
 
 ## Recovering the admin role

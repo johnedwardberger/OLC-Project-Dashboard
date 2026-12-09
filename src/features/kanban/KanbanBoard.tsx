@@ -24,6 +24,7 @@ import { cn } from '@/lib/utils'
 import { usePeople } from '@/features/people/usePeople'
 import type { Project } from '@/features/projects/types'
 import { PriorityLabel } from '@/features/tasks/TaskBits'
+import { BlockedFlag } from '@/features/tracking/AlertFlags'
 import { isTaskOverdue, orderAt } from '@/features/tasks/logic'
 import type { Task } from '@/features/tasks/types'
 
@@ -227,6 +228,7 @@ function Card({ task, showProject, projectName, dragging }: { task: Task; showPr
     >
       <p className={cn('text-sm font-semibold text-ink', task.status === 'done' && 'text-muted line-through')}>{task.title}</p>
       {showProject && projectName ? <p className="-mt-1 truncate text-[12px] text-muted">{projectName}</p> : null}
+      <BlockedFlag task={task} className="self-start" />
       <div className="flex items-center gap-2.5">
         <PriorityLabel priority={task.priority} />
         {task.due_date ? (

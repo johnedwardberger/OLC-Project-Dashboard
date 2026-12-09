@@ -4,6 +4,8 @@ import { Archive, ArchiveRestore, ChevronLeft, MessageSquarePlus, MoreHorizontal
 import { toast } from 'sonner'
 import { PageHeader } from '@/components/PageHeader'
 import { HealthBadge } from '@/components/HealthBadge'
+import { StaleFlag } from '@/features/tracking/AlertFlags'
+import { useStaleProjects } from '@/features/tracking/alerts'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -89,6 +91,7 @@ function ProjectView({ project }: { project: Project }) {
   const [deleting, setDeleting] = useState(false)
   const [choosingTools, setChoosingTools] = useState(false)
   const base = `/projects/${project.id}`
+  const stale = useStaleProjects().has(project.id)
 
   const setArchived = (archived: boolean) => {
     update.mutate(
@@ -132,6 +135,7 @@ function ProjectView({ project }: { project: Project }) {
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="page-title break-words">{project.name}</h1>
             <HealthBadge health={project.health} />
+            {stale ? <StaleFlag /> : null}
           </div>
           <dl className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
             <Meta label="Phase">{project.phase}</Meta>

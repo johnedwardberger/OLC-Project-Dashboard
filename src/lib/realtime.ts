@@ -19,6 +19,8 @@ const affects: Record<string, string[][]> = {
   budget_items: [['tool', 'budget_items'], ['activity']],
   checklist_templates: [['tool', 'checklist_templates']],
   template_items: [['tool', 'template_items']],
+  metrics: [['tool', 'metrics'], ['activity']],
+  metric_values: [['tool', 'metric_values'], ['activity']],
 }
 
 /**

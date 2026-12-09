@@ -3,6 +3,7 @@ import { Initials } from '@/components/Initials'
 import { Select } from '@/components/ui/select'
 import { formatShortDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { BlockedFlag } from '@/features/tracking/AlertFlags'
 import { personName, usePeople } from '@/features/people/usePeople'
 import { useMilestones } from '@/features/projects/hooks'
 import { TASK_STATUSES, byBoardOrder, groupBy, isTaskOverdue, statusDot } from './logic'
@@ -107,6 +108,7 @@ function TaskRow({ task: t, onOpen, people }: { task: Task; onOpen: (t: Task) =>
         <button type="button" onClick={() => onOpen(t)} className={cn('text-left font-semibold hover:text-navy hover:underline', done ? 'text-muted line-through' : 'text-ink')}>
           {t.title}
         </button>
+        <BlockedFlag task={t} className="ml-2 align-middle" />
       </td>
       <td className="w-36 px-3 py-2">
         <Select size="sm" aria-label={`Status of ${t.title}`} value={t.status} onChange={(e) => update.mutate({ id: t.id, patch: { status: e.target.value as TaskStatus } })}>

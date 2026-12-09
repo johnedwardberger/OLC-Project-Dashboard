@@ -13,6 +13,7 @@ const SettingsPage = lazy(() => import('@/features/settings/SettingsPage'))
 const NotFoundPage = lazy(() => import('./NotFoundPage'))
 const AdminPage = lazy(() => import('@/features/admin/AdminPage'))
 const ProjectsPage = lazy(() => import('@/features/projects/ProjectsPage'))
+const MetricsPage = lazy(() => import('@/features/metrics/MetricsPanel'))
 const KanbanPage = lazy(() => import('@/features/kanban/KanbanPage'))
 const TimelinePage = lazy(() => import('@/features/timeline/TimelinePage'))
 const CalendarPage = lazy(() => import('@/features/calendar/CalendarPage'))
@@ -44,6 +45,7 @@ export function buildRouter(initialRoute?: string, linkError?: string) {
             { path: '/kanban', element: <KanbanPage />, handle: { title: 'Kanban' } },
             { path: '/timeline', element: <TimelinePage />, handle: { title: 'Timeline' } },
             { path: '/calendar', element: <CalendarPage />, handle: { title: 'Calendar' } },
+            { path: '/metrics', element: <MetricsPage />, handle: { title: 'Metrics' } },
             { path: '/reports', element: <Pending.ReportsPage />, handle: { title: 'Reports' } },
             { path: '/settings', element: <SettingsPage />, handle: { title: 'Settings' } },
             {

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { MessageSquare, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { HealthBadge } from '@/components/HealthBadge'
@@ -16,6 +16,8 @@ import { MilestonesSection } from './MilestonesSection'
 import { OpenRisksSection } from '@/features/tools/risks/OpenRisksSection'
 import { RecommendedToolsBanner } from '@/features/tools/ToolsControls'
 import type { Project, StatusUpdate } from './types'
+
+const ProjectTracking = lazy(() => import('@/features/tracking/ProjectTracking'))
 
 export function OverviewTab({
   project,
@@ -41,6 +43,9 @@ export function OverviewTab({
       </section>
       <MilestonesSection projectId={project.id} />
       {project.enabled_tools.includes('risks') ? <OpenRisksSection projectId={project.id} /> : null}
+      <Suspense fallback={<Skeleton className="h-56" />}>
+        <ProjectTracking projectId={project.id} />
+      </Suspense>
       <StatusUpdatesSection project={project} onPostUpdate={onPostUpdate} />
     </div>
   )
