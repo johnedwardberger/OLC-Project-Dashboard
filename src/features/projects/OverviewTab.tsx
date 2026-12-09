@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState } from 'react'
+import { WhenVisible } from '@/components/WhenVisible'
 import { MessageSquare, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { HealthBadge } from '@/components/HealthBadge'
@@ -19,15 +20,7 @@ import type { Project, StatusUpdate } from './types'
 
 const ProjectTracking = lazy(() => import('@/features/tracking/ProjectTracking'))
 
-export function OverviewTab({
-  project,
-  onPostUpdate,
-  onChooseTools,
-}: {
-  project: Project
-  onPostUpdate: () => void
-  onChooseTools: () => void
-}) {
+export function OverviewTab({ project, onPostUpdate, onChooseTools }: { project: Project; onPostUpdate: () => void; onChooseTools: () => void }) {
   return (
     <div className="flex max-w-4xl flex-col gap-10">
       <RecommendedToolsBanner project={project} onChoose={onChooseTools} />
@@ -43,9 +36,11 @@ export function OverviewTab({
       </section>
       <MilestonesSection projectId={project.id} />
       {project.enabled_tools.includes('risks') ? <OpenRisksSection projectId={project.id} /> : null}
-      <Suspense fallback={<Skeleton className="h-56" />}>
-        <ProjectTracking projectId={project.id} />
-      </Suspense>
+      <WhenVisible placeholder={<Skeleton className="h-56" aria-label="Loading tracking charts" />}>
+        <Suspense fallback={<Skeleton className="h-56" aria-label="Loading tracking charts" />}>
+          <ProjectTracking projectId={project.id} />
+        </Suspense>
+      </WhenVisible>
       <StatusUpdatesSection project={project} onPostUpdate={onPostUpdate} />
     </div>
   )
@@ -75,9 +70,7 @@ function StatusUpdatesSection({ project, onPostUpdate }: { project: Project; onP
         <Skeleton className="h-28" />
       ) : !updates?.length ? (
         <div className="flex flex-col items-start gap-3 rounded border border-border bg-surface px-5 py-6">
-          <p className="text-sm text-muted">
-            No status updates yet. A short weekly update keeps everyone informed and records the project's health over time.
-          </p>
+          <p className="text-sm text-muted">No status updates yet. A short weekly update keeps everyone informed and records the project's health over time.</p>
           <Button size="sm" onClick={onPostUpdate}>
             <MessageSquare aria-hidden="true" strokeWidth={1.5} /> Post the first update
           </Button>

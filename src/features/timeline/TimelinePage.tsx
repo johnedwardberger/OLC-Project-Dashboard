@@ -251,7 +251,7 @@ export default function TimelinePage() {
                             left={xOf(start)}
                             ppd={ppd}
                             resizable={Boolean(p.start_date && p.target_date)}
-                            height={22}
+                            height={24}
                             className={healthFill[p.health]}
                             label={`${p.name}: ${healthLabel(p.health)}, ${formatDate(p.start_date) || 'no start date'} to ${formatDate(p.target_date) || 'no target date'}`}
                             title={`${p.name} · ${healthLabel(p.health)}\n${formatDate(p.start_date) || 'No start'} – ${formatDate(p.target_date) || 'No target'}`}

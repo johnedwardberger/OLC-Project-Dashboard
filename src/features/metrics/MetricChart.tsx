@@ -1,9 +1,12 @@
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { format, parseISO } from 'date-fns'
 import { ChartTooltip, DataTable, Legend } from '@/components/charts/ChartParts'
-import { AXIS_TEXT, GRID, SERIES_1, SERIES_2 } from '@/components/charts/theme'
+import { AXIS_TEXT, GRID, SERIES_1, SERIES_2, tickInterval } from '@/components/charts/theme'
 import { formatMetric, num, type MetricPoint } from './logic'
 import type { Metric } from './types'
+
+const compactFormat = new Intl.NumberFormat('en-US', { notation: 'compact' })
+const compactNumber = (v: number) => compactFormat.format(v)
 
 interface Props {
   metric: Metric
@@ -21,7 +24,11 @@ export function MetricChart({ metric, points, height = 180, mini }: Props) {
   const last = points[points.length - 1]
 
   if (!points.length) {
-    return <p className="flex items-center justify-center text-[13px] text-muted" style={{ height: mini ? height : 80 }}>No values logged yet.</p>
+    return (
+      <p className="flex items-center justify-center text-[13px] text-muted" style={{ height: mini ? height : 80 }}>
+        No values logged yet.
+      </p>
+    )
   }
 
   return (
@@ -44,11 +51,19 @@ export function MetricChart({ metric, points, height = 180, mini }: Props) {
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={points} margin={mini ? { top: 6, right: 6, bottom: 2, left: 6 } : { top: 6, right: 12, bottom: 0, left: -8 }}>
             {!mini ? <CartesianGrid vertical={false} stroke={GRID} /> : null}
-            <XAxis dataKey="date" hide={mini} tickFormatter={day} tickLine={false} axisLine={{ stroke: GRID }} tick={{ fill: AXIS_TEXT, fontSize: 11 }} minTickGap={20} />
+            <XAxis
+              dataKey="date"
+              hide={mini}
+              tickFormatter={day}
+              tickLine={false}
+              axisLine={{ stroke: GRID }}
+              tick={{ fill: AXIS_TEXT, fontSize: 11 }}
+              interval={tickInterval(points.length, 5)}
+            />
             <YAxis
               hide={mini}
               domain={['auto', 'auto']}
-              tickFormatter={(v: number) => new Intl.NumberFormat('en-US', { notation: 'compact' }).format(v)}
+              tickFormatter={compactNumber}
               tickLine={false}
               axisLine={false}
               tick={{ fill: AXIS_TEXT, fontSize: 11 }}
@@ -78,7 +93,10 @@ export function MetricChart({ metric, points, height = 180, mini }: Props) {
         <DataTable
           caption={`Values logged for ${metric.name}`}
           head={['Date', 'Value']}
-          rows={points.map((p, i) => [`${format(parseISO(p.date), 'MMM d, yyyy')}${points.filter((q) => q.date === p.date).length > 1 ? ` (${i + 1})` : ''}`, fmt(p.value)])}
+          rows={points.map((p, i) => [
+            `${format(parseISO(p.date), 'MMM d, yyyy')}${points.filter((q) => q.date === p.date).length > 1 ? ` (${i + 1})` : ''}`,
+            fmt(p.value),
+          ])}
         />
       ) : null}
     </figure>

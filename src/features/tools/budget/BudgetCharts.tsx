@@ -1,19 +1,8 @@
-import {
-  Area,
-  AreaChart,
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ReferenceLine,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts'
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { format, parseISO } from 'date-fns'
 import type { CategoryRow, SpendPoint } from './logic'
 import { ChartTooltip, DataTable, Legend } from '@/components/charts/ChartParts'
-import { ACTUAL, AXIS_TEXT, GRID, PLANNED, type Fmt } from '@/components/charts/theme'
+import { ACTUAL, AXIS_TEXT, GRID, PLANNED, tickInterval, type Fmt } from '@/components/charts/theme'
 
 export function PlannedVsActualChart({ rows, fmt, compact }: { rows: CategoryRow[]; fmt: Fmt; compact: Fmt }) {
   const summary = rows.map((r) => `${r.category}: planned ${fmt(r.planned)}, actual ${fmt(r.actual)}`).join('; ')
@@ -49,7 +38,19 @@ export function PlannedVsActualChart({ rows, fmt, compact }: { rows: CategoryRow
   )
 }
 
-export function CumulativeSpendChart({ points, budget, fmt, compact, undated }: { points: SpendPoint[]; budget: number; fmt: Fmt; compact: Fmt; undated: number }) {
+export function CumulativeSpendChart({
+  points,
+  budget,
+  fmt,
+  compact,
+  undated,
+}: {
+  points: SpendPoint[]
+  budget: number
+  fmt: Fmt
+  compact: Fmt
+  undated: number
+}) {
   const day = (d: string) => format(parseISO(d), 'MMM d')
   const last = points[points.length - 1]
   return (
@@ -72,7 +73,14 @@ export function CumulativeSpendChart({ points, budget, fmt, compact, undated }: 
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={points} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
               <CartesianGrid vertical={false} stroke={GRID} />
-              <XAxis dataKey="date" tickFormatter={day} tickLine={false} axisLine={{ stroke: GRID }} tick={{ fill: AXIS_TEXT, fontSize: 12 }} minTickGap={24} />
+              <XAxis
+                dataKey="date"
+                tickFormatter={day}
+                tickLine={false}
+                axisLine={{ stroke: GRID }}
+                tick={{ fill: AXIS_TEXT, fontSize: 12 }}
+                interval={tickInterval(points.length)}
+              />
               <YAxis
                 domain={[0, 'auto']}
                 tickFormatter={(v: number) => compact(v)}
@@ -81,9 +89,12 @@ export function CumulativeSpendChart({ points, budget, fmt, compact, undated }: 
                 tick={{ fill: AXIS_TEXT, fontSize: 12 }}
                 width={56}
               />
-              <Tooltip cursor={{ stroke: AXIS_TEXT, strokeWidth: 1 }} content={(p) => (
+              <Tooltip
+                cursor={{ stroke: AXIS_TEXT, strokeWidth: 1 }}
+                content={(p) => (
                   <ChartTooltip active={p.active} payload={p.payload} label={p.label} fmt={fmt} labelFormat={(l) => format(parseISO(l), 'MMM d, yyyy')} />
-                )} />
+                )}
+              />
               {budget > 0 ? <ReferenceLine y={budget} stroke={PLANNED} strokeWidth={2} strokeDasharray="6 4" ifOverflow="extendDomain" /> : null}
               <Area
                 type="stepAfter"
@@ -105,11 +116,16 @@ export function CumulativeSpendChart({ points, budget, fmt, compact, undated }: 
       )}
       {undated ? (
         <p className="text-[12px] text-muted">
-          {undated} {undated === 1 ? 'item with spending has' : 'items with spending have'} no date, so {undated === 1 ? "it isn't" : "they aren't"} in this chart.
+          {undated} {undated === 1 ? 'item with spending has' : 'items with spending have'} no date, so {undated === 1 ? "it isn't" : "they aren't"} in this
+          chart.
         </p>
       ) : null}
       {points.length ? (
-        <DataTable caption="Spending to date" head={['Date', 'Spent to date']} rows={points.map((p) => [format(parseISO(p.date), 'MMM d, yyyy'), fmt(p.total)])} />
+        <DataTable
+          caption="Spending to date"
+          head={['Date', 'Spent to date']}
+          rows={points.map((p) => [format(parseISO(p.date), 'MMM d, yyyy'), fmt(p.total)])}
+        />
       ) : null}
     </figure>
   )

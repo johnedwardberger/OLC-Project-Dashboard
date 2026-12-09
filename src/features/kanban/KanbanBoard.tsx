@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { memo, useMemo, useState } from 'react'
 import {
   DndContext,
   DragOverlay,
@@ -21,10 +21,12 @@ import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { formatShortDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { usePeople } from '@/features/people/usePeople'
+import { usePeople, type Person } from '@/features/people/usePeople'
 import type { Project } from '@/features/projects/types'
 import { PriorityLabel } from '@/features/tasks/TaskBits'
-import { BlockedFlag } from '@/features/tracking/AlertFlags'
+import { BlockedFlagView } from '@/features/tracking/AlertFlags'
+import { useBlockedLimit } from '@/features/tracking/alerts'
+import { useIncrementalList } from '@/lib/useIncrementalList'
 import { isTaskOverdue, orderAt } from '@/features/tasks/logic'
 import type { Task } from '@/features/tasks/types'
 
@@ -61,7 +63,15 @@ export function KanbanBoard({ columns, projects, showProject, draggable, onMove,
     return m
   }, [columns])
   const taskById = useMemo(() => new Map(columns.flatMap((c) => c.tasks.map((t) => [t.id, t] as const))), [columns])
-  const projectName = (id: string) => projects?.find((p) => p.id === id)?.name ?? ''
+  const { data: people } = usePeople()
+  const blockedLimit = useBlockedLimit()
+  // Lookups built once per render of the board, not once per card.
+  const view = useMemo(() => {
+    const names = new Map((projects ?? []).map((p) => [p.id, p.name]))
+    const persons = new Map((people ?? []).map((p) => [p.id, p]))
+    return { projectName: (id: string) => names.get(id) ?? '', person: (id: string | null) => (id ? persons.get(id) : undefined), blockedLimit }
+  }, [projects, people, blockedLimit])
+  const projectName = view.projectName
   const labelOf = (key: string) => columns.find((c) => c.key === key)?.label ?? key
   const active = activeId ? taskById.get(activeId) : undefined
 
@@ -125,7 +135,7 @@ export function KanbanBoard({ columns, projects, showProject, draggable, onMove,
               column={c}
               draggable={draggable}
               showProject={showProject}
-              projectName={projectName}
+              view={view}
               onOpen={onOpen}
               onAdd={onAdd}
               projects={projects}
@@ -135,7 +145,16 @@ export function KanbanBoard({ columns, projects, showProject, draggable, onMove,
         </div>
       </div>
       <DragOverlay dropAnimation={null}>
-        {active ? <Card task={active} showProject={showProject} projectName={projectName(active.project_id)} dragging /> : null}
+        {active ? (
+          <Card
+            task={active}
+            showProject={showProject}
+            projectName={projectName(active.project_id)}
+            assignee={view.person(active.assignee)}
+            blockedLimit={blockedLimit}
+            dragging
+          />
+        ) : null}
       </DragOverlay>
     </DndContext>
   )
@@ -145,7 +164,7 @@ function Column({
   column,
   draggable,
   showProject,
-  projectName,
+  view,
   onOpen,
   onAdd,
   projects,
@@ -154,7 +173,7 @@ function Column({
   column: BoardColumn
   draggable: boolean
   showProject: boolean
-  projectName: (id: string) => string
+  view: BoardView
   onOpen: (t: Task) => void
   onAdd?: Props['onAdd']
   projects: Project[] | undefined
@@ -162,6 +181,8 @@ function Column({
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: column.key, disabled: !draggable })
   const headingId = `col-${column.key.replace(/\W/g, '')}`
+  const { visible, hidden, showMore } = useIncrementalList(column.tasks, 40)
+  const ids = useMemo(() => visible.map((t) => t.id), [visible])
   return (
     <section
       aria-labelledby={headingId}
@@ -176,59 +197,85 @@ function Column({
           {column.tasks.length}
         </span>
       </header>
-      <SortableContext id={column.key} items={column.tasks.map((t) => t.id)} strategy={verticalListSortingStrategy} disabled={!draggable}>
+      <SortableContext id={column.key} items={ids} strategy={verticalListSortingStrategy} disabled={!draggable}>
         <ol ref={setNodeRef} className="flex min-h-24 flex-1 flex-col gap-2 p-2">
-          {column.tasks.map((t) => (
-            <SortableCard key={t.id} task={t} showProject={showProject} projectName={projectName(t.project_id)} onOpen={onOpen} />
+          {visible.map((t) => (
+            <SortableCard
+              key={t.id}
+              task={t}
+              showProject={showProject}
+              projectName={view.projectName(t.project_id)}
+              assignee={view.person(t.assignee)}
+              blockedLimit={view.blockedLimit}
+              onOpen={onOpen}
+            />
           ))}
         </ol>
       </SortableContext>
+      {hidden > 0 ? (
+        <Button variant="ghost" size="sm" className="mx-2 mb-1 justify-start text-navy" onClick={showMore}>
+          Show {Math.min(hidden, 80)} more of {hidden}
+        </Button>
+      ) : null}
       {onAdd ? <InlineAdd column={column.key} onAdd={onAdd} projects={projects} fixedProjectId={fixedProjectId} /> : null}
     </section>
   )
 }
 
-function SortableCard({ task, showProject, projectName, onOpen }: { task: Task; showProject: boolean; projectName: string; onOpen: (t: Task) => void }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: task.id })
-  return (
-    <li
-      ref={setNodeRef}
-      style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={cn(isDragging && 'opacity-40')}
-      {...attributes}
-      {...listeners}
-      aria-roledescription="Draggable task"
-      onKeyDown={(e) => {
-        // Enter opens the task when not dragging; space still starts a keyboard drag.
-        if (e.key === 'Enter' && !isDragging) {
-          e.preventDefault()
-          onOpen(task)
-          return
-        }
-        listeners?.onKeyDown?.(e)
-      }}
-      onClick={() => onOpen(task)}
-    >
-      <Card task={task} showProject={showProject} projectName={projectName} />
-    </li>
-  )
+interface BoardView {
+  projectName: (id: string) => string
+  person: (id: string | null) => Person | undefined
+  blockedLimit: number
 }
 
-function Card({ task, showProject, projectName, dragging }: { task: Task; showProject: boolean; projectName: string; dragging?: boolean }) {
-  const { data: people } = usePeople()
+interface CardProps {
+  task: Task
+  showProject: boolean
+  projectName: string
+  assignee: Person | undefined
+  blockedLimit: number
+}
+
+// Memoised so typing in a filter or dragging one card doesn't re-render every other card.
+const SortableCard = memo(function SortableCard({ task, onOpen, ...card }: CardProps & { onOpen: (t: Task) => void }) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: task.id })
+  return (
+    <li ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} className={cn(isDragging && 'opacity-40')}>
+      <div
+        {...attributes}
+        {...listeners}
+        aria-roledescription="Draggable task"
+        onKeyDown={(e) => {
+          // Enter opens the task when not dragging; space still starts a keyboard drag.
+          if (e.key === 'Enter' && !isDragging) {
+            e.preventDefault()
+            onOpen(task)
+            return
+          }
+          listeners?.onKeyDown?.(e)
+        }}
+        onClick={() => onOpen(task)}
+        className="rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+      >
+        <Card task={task} {...card} />
+      </div>
+    </li>
+  )
+})
+
+function Card({ task, showProject, projectName, assignee, blockedLimit, dragging }: CardProps & { dragging?: boolean }) {
   const overdue = isTaskOverdue(task)
-  const assignee = people?.find((p) => p.id === task.assignee)
   return (
     <div
       className={cn(
         'flex cursor-pointer flex-col gap-2 rounded border border-border bg-surface p-3 text-left hover:border-navy/50',
         dragging && 'cursor-grabbing border-navy',
-        task.status === 'done' && 'opacity-75',
+        task.status === 'done' && 'bg-page',
       )}
     >
       <p className={cn('text-sm font-semibold text-ink', task.status === 'done' && 'text-muted line-through')}>{task.title}</p>
       {showProject && projectName ? <p className="-mt-1 truncate text-[12px] text-muted">{projectName}</p> : null}
-      <BlockedFlag task={task} className="self-start" />
+      <BlockedFlagView task={task} limit={blockedLimit} className="self-start" />
       <div className="flex items-center gap-2.5">
         <PriorityLabel priority={task.priority} />
         {task.due_date ? (

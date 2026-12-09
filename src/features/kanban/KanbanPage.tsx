@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useDeferredValue, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Columns3, Download, Plus } from 'lucide-react'
 import { toast } from 'sonner'
@@ -29,6 +29,8 @@ export default function KanbanPage() {
   const update = useUpdateTask()
   const create = useCreateTask()
   const [filters, setFilters] = useState<TaskFilters>(emptyTaskFilters)
+  // The search box updates at once; the board catches up without blocking typing.
+  const deferredFilters = useDeferredValue(filters)
   const [groupByPhase, setGroupByPhase] = useState(false)
   const [editing, setEditing] = useState<Task | null>(null)
   const [creating, setCreating] = useState(false)
@@ -36,8 +38,11 @@ export default function KanbanPage() {
   const liveProjects = useMemo(() => (projects ?? []).filter((p) => !p.archived), [projects])
   const shown = useMemo(() => {
     const live = new Set(liveProjects.map((p) => p.id))
-    return filterTasks((tasks ?? []).filter((t) => live.has(t.project_id)), filters)
-  }, [tasks, liveProjects, filters])
+    return filterTasks(
+      (tasks ?? []).filter((t) => live.has(t.project_id)),
+      deferredFilters,
+    )
+  }, [tasks, liveProjects, deferredFilters])
   const phases = phaseOptions(settings, ...liveProjects.map((p) => p.phase))
   const columns = groupByPhase ? phaseColumns(shown, liveProjects, phases) : statusColumns(shown)
 
@@ -45,7 +50,9 @@ export default function KanbanPage() {
     <>
       <PageHeader
         title="Kanban"
-        subtitle={groupByPhase ? 'Tasks grouped by their project’s phase. Switch to status to drag cards.' : 'Drag cards between columns to change their status.'}
+        subtitle={
+          groupByPhase ? 'Tasks grouped by their project’s phase. Switch to status to drag cards.' : 'Drag cards between columns to change their status.'
+        }
         actions={
           liveProjects.length ? (
             <>
@@ -109,7 +116,10 @@ export default function KanbanPage() {
             onMove={(task, to, order) => {
               if (!isStatus(to)) return
               update.mutate({ id: task.id, patch: { status: to, sort_order: order } })
-              if (to !== task.status) toast.success(`Moved to ${statusLabel(to)}.`)
+              if (to !== task.status)
+                toast.success(`Moved to ${statusLabel(to)}.`, {
+                  action: { label: 'Undo', onClick: () => update.mutate({ id: task.id, patch: { status: task.status, sort_order: task.sort_order } }) },
+                })
             }}
             onAdd={
               groupByPhase

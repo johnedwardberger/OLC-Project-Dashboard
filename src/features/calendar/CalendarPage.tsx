@@ -83,8 +83,7 @@ export default function CalendarPage() {
     if (item && date) reschedule(item, date)
   }
 
-  const step = (dir: 1 | -1) =>
-    setCursor((c) => (view === 'month' ? addMonths(c, dir) : view === 'week' ? addWeeks(c, dir) : addDays(c, 30 * dir)))
+  const step = (dir: 1 | -1) => setCursor((c) => (view === 'month' ? addMonths(c, dir) : view === 'week' ? addWeeks(c, dir) : addDays(c, 30 * dir)))
   const title =
     view === 'month'
       ? format(cursor, 'MMMM yyyy')
@@ -115,7 +114,13 @@ export default function CalendarPage() {
         <div className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center gap-2.5">
             <div className="flex items-center gap-1">
-              <Button variant="secondary" size="icon" className="size-9" aria-label={`Previous ${view === 'agenda' ? '30 days' : view}`} onClick={() => step(-1)}>
+              <Button
+                variant="secondary"
+                size="icon"
+                className="size-9"
+                aria-label={`Previous ${view === 'agenda' ? '30 days' : view}`}
+                onClick={() => step(-1)}
+              >
                 <ChevronLeft aria-hidden="true" strokeWidth={1.5} />
               </Button>
               <Button variant="secondary" size="icon" className="size-9" aria-label={`Next ${view === 'agenda' ? '30 days' : view}`} onClick={() => step(1)}>
@@ -129,7 +134,13 @@ export default function CalendarPage() {
               {title}
             </h2>
             <div className="ml-auto flex flex-wrap items-center gap-2.5">
-              <Select size="sm" aria-label="Filter by project" value={projectFilter} onChange={(e) => setProjectFilter(e.target.value)} className={cn('h-9 min-w-40', projectFilter && 'border-navy font-semibold')}>
+              <Select
+                size="sm"
+                aria-label="Filter by project"
+                value={projectFilter}
+                onChange={(e) => setProjectFilter(e.target.value)}
+                className={cn('h-9 min-w-40', projectFilter && 'border-navy font-semibold')}
+              >
                 <option value="">All projects</option>
                 {live.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -168,7 +179,15 @@ export default function CalendarPage() {
             }}
           >
             {view === 'month' ? (
-              <MonthView cursor={cursor} byDay={byDay} colors={colors} projectName={projectName} onOpen={open} onAdd={setAddingOn} onMore={(d) => (setCursor(d), setView('week'))} />
+              <MonthView
+                cursor={cursor}
+                byDay={byDay}
+                colors={colors}
+                projectName={projectName}
+                onOpen={open}
+                onAdd={setAddingOn}
+                onMore={(d) => (setCursor(d), setView('week'))}
+              />
             ) : view === 'week' ? (
               <WeekView cursor={cursor} byDay={byDay} colors={colors} projectName={projectName} onOpen={open} onAdd={setAddingOn} />
             ) : (
@@ -185,7 +204,10 @@ export default function CalendarPage() {
               </li>
             ))}
             <li className="inline-flex items-center gap-1.5">
-              <span aria-hidden="true" className="text-brass">◆</span> Milestone
+              <span aria-hidden="true" className="text-brass">
+                ◆
+              </span>{' '}
+              Milestone
             </li>
           </ul>
         </div>
@@ -201,7 +223,11 @@ export default function CalendarPage() {
           setNewTaskDate(d)
         }}
       />
-      <TaskDialog open={Boolean(newTaskDate)} onOpenChange={(o) => (!o ? setNewTaskDate(null) : undefined)} defaults={{ due_date: newTaskDate ?? undefined, project_id: projectFilter || undefined }} />
+      <TaskDialog
+        open={Boolean(newTaskDate)}
+        onOpenChange={(o) => (!o ? setNewTaskDate(null) : undefined)}
+        defaults={{ due_date: newTaskDate ?? undefined, project_id: projectFilter || undefined }}
+      />
       <TaskDialog open={Boolean(editingTask)} onOpenChange={(o) => (!o ? setEditingTask(null) : undefined)} task={editingTask} />
       <MoveMilestoneDialog
         milestone={movingMs?.m ?? null}
@@ -224,7 +250,15 @@ interface ViewProps {
   onOpen: (i: CalItem) => void
 }
 
-function MonthView({ cursor, byDay, colors, projectName, onOpen, onAdd, onMore }: ViewProps & { cursor: Date; onAdd: (d: string) => void; onMore: (d: Date) => void }) {
+function MonthView({
+  cursor,
+  byDay,
+  colors,
+  projectName,
+  onOpen,
+  onAdd,
+  onMore,
+}: ViewProps & { cursor: Date; onAdd: (d: string) => void; onMore: (d: Date) => void }) {
   const weeks = monthGrid(cursor)
   return (
     <div className="relative overflow-x-auto rounded border border-border bg-surface">
@@ -289,7 +323,9 @@ function AgendaView({ cursor, items, colors, projectName, onOpen }: Omit<ViewPro
     <div className="flex flex-col gap-4">
       {overdue.length ? <AgendaGroup label="Overdue" items={overdue} colors={colors} projectName={projectName} onOpen={onOpen} danger /> : null}
       {groups.length ? (
-        groups.map(([date, list]) => <AgendaGroup key={date} label={format(parseISO(date), 'EEEE, MMM d')} items={list} colors={colors} projectName={projectName} onOpen={onOpen} />)
+        groups.map(([date, list]) => (
+          <AgendaGroup key={date} label={format(parseISO(date), 'EEEE, MMM d')} items={list} colors={colors} projectName={projectName} onOpen={onOpen} />
+        ))
       ) : (
         <p className="rounded border border-border bg-surface px-5 py-6 text-sm text-muted">Nothing due in these 30 days.</p>
       )}
@@ -297,7 +333,21 @@ function AgendaView({ cursor, items, colors, projectName, onOpen }: Omit<ViewPro
   )
 }
 
-function AgendaGroup({ label, items, colors, projectName, onOpen, danger }: { label: string; items: CalItem[]; colors: Map<string, string>; projectName: (id: string) => string; onOpen: (i: CalItem) => void; danger?: boolean }) {
+function AgendaGroup({
+  label,
+  items,
+  colors,
+  projectName,
+  onOpen,
+  danger,
+}: {
+  label: string
+  items: CalItem[]
+  colors: Map<string, string>
+  projectName: (id: string) => string
+  onOpen: (i: CalItem) => void
+  danger?: boolean
+}) {
   return (
     <section aria-label={label}>
       <h3 className={cn('label-caps mb-1.5 font-sans', danger && 'text-off-track')}>{label}</h3>
@@ -310,7 +360,9 @@ function AgendaGroup({ label, items, colors, projectName, onOpen, danger }: { la
                 <span className={cn('block text-sm font-semibold', i.done ? 'text-muted line-through' : 'text-ink')}>
                   {i.kind === 'milestone' ? (
                     <>
-                      <span aria-hidden="true" className="mr-1 text-brass">◆</span>
+                      <span aria-hidden="true" className="mr-1 text-brass">
+                        ◆
+                      </span>
                       <span className="sr-only">Milestone: </span>
                     </>
                   ) : (
@@ -320,7 +372,9 @@ function AgendaGroup({ label, items, colors, projectName, onOpen, danger }: { la
                 </span>
                 <span className="block truncate text-[13px] text-muted">{projectName(i.projectId)}</span>
               </span>
-              <span className={cn('text-[13px] whitespace-nowrap', i.overdue ? 'font-semibold text-off-track' : 'text-muted')}>{danger ? formatDate(i.date) : i.done ? 'Done' : ''}</span>
+              <span className={cn('text-[13px] whitespace-nowrap', i.overdue ? 'font-semibold text-off-track' : 'text-muted')}>
+                {danger ? formatDate(i.date) : i.done ? 'Done' : ''}
+              </span>
             </button>
           </li>
         ))}
@@ -329,7 +383,21 @@ function AgendaGroup({ label, items, colors, projectName, onOpen, danger }: { la
   )
 }
 
-function DayCell({ date, muted, onAdd, children, className, showWeekday }: { date: Date; muted?: boolean; onAdd: (d: string) => void; children: React.ReactNode; className?: string; showWeekday?: boolean }) {
+function DayCell({
+  date,
+  muted,
+  onAdd,
+  children,
+  className,
+  showWeekday,
+}: {
+  date: Date
+  muted?: boolean
+  onAdd: (d: string) => void
+  children: React.ReactNode
+  className?: string
+  showWeekday?: boolean
+}) {
   const iso = toISODate(date)
   const { setNodeRef, isOver } = useDroppable({ id: iso })
   const today = isToday(date)
@@ -337,21 +405,27 @@ function DayCell({ date, muted, onAdd, children, className, showWeekday }: { dat
     <div
       ref={setNodeRef}
       role="gridcell"
-      aria-label={formatDate(date)}
       onClick={(e) => {
         if (e.target === e.currentTarget) onAdd(iso)
       }}
-      className={cn('group flex cursor-pointer flex-col gap-1 border-r border-border p-1.5 last:border-r-0', muted && 'bg-page/60', isOver && 'bg-navy/5 outline-2 -outline-offset-2 outline-navy', className)}
+      className={cn(
+        'group flex cursor-pointer flex-col gap-1 border-r border-border p-1.5 last:border-r-0',
+        muted && 'bg-page/60',
+        isOver && 'bg-navy/5 outline-2 -outline-offset-2 outline-navy',
+        className,
+      )}
     >
       <div className="flex items-center justify-between">
         <span
           className={cn(
             'inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-[12px] font-semibold',
-            today ? 'bg-navy text-white' : muted ? 'text-muted/70' : 'text-ink',
+            today ? 'bg-navy text-white' : muted ? 'text-muted' : 'text-ink',
           )}
         >
           {showWeekday ? `${format(date, 'EEE')} ` : ''}
+          <span className="sr-only">{format(date, 'MMM')} </span>
           {format(date, 'd')}
+          <span className="sr-only">, {format(date, 'yyyy')}</span>
         </span>
         <button
           type="button"
@@ -367,7 +441,19 @@ function DayCell({ date, muted, onAdd, children, className, showWeekday }: { dat
   )
 }
 
-function Chip({ item, color, projectName, onOpen, showProject }: { item: CalItem; color?: string; projectName: string; onOpen: (i: CalItem) => void; showProject?: boolean }) {
+function Chip({
+  item,
+  color,
+  projectName,
+  onOpen,
+  showProject,
+}: {
+  item: CalItem
+  color?: string
+  projectName: string
+  onOpen: (i: CalItem) => void
+  showProject?: boolean
+}) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: item.kind + item.id, data: { item } })
   return (
     <button
@@ -393,7 +479,9 @@ function ChipBody({ item, color, projectName }: { item: CalItem; color?: string;
         <span className={cn('block truncate text-[12px] font-semibold', item.done ? 'text-muted line-through' : item.overdue ? 'text-off-track' : 'text-ink')}>
           {item.kind === 'milestone' ? (
             <>
-              <span aria-hidden="true" className="mr-0.5 text-brass">◆</span>
+              <span aria-hidden="true" className="mr-0.5 text-brass">
+                ◆
+              </span>
               <span className="sr-only">Milestone: </span>
             </>
           ) : (
