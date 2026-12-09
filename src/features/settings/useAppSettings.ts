@@ -7,6 +7,7 @@ export interface AppSettings {
   stale_update_days: number
   blocked_alert_days: number
   currency: string
+  max_upload_mb: number
 }
 
 export const DEFAULT_PHASES = ['Planning', 'Design', 'In progress', 'Review', 'Complete']
@@ -18,7 +19,7 @@ export function useAppSettings() {
     queryFn: async (): Promise<AppSettings> => {
       const { data, error } = await supabase
         .from('app_settings')
-        .select('workspace_name, phase_names, stale_update_days, blocked_alert_days, currency')
+        .select('workspace_name, phase_names, stale_update_days, blocked_alert_days, currency, max_upload_mb')
         .single()
       if (error) throw new Error(error.message)
       return data as AppSettings

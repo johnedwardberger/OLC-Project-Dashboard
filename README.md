@@ -175,6 +175,20 @@ The home page shows, for active (non-archived) projects:
     open it. Drag an item to another day to reschedule it (a task with a start date keeps its
     length).
 
+## Notes and Files
+
+- **Notes** (a project's Notes tab) are rich-text pages: headings, lists, checklists, quotes and
+  links. They save on their own a moment after you stop typing, and the status next to the title
+  shows Saved, Saving or Not saved (with Try again). Pin a note to keep it at the top. Anyone in
+  the workspace can edit any note; the list shows who edited it last.
+- **Files** (a project's Files tab): drag files onto the box, or browse. PDF, Office documents,
+  images and text files are accepted, up to 50 MB each. Each upload shows its progress and can be
+  cancelled. Click a PDF or image to preview it; other files download. Use the **⋯** menu to
+  download, rename or delete a file.
+- Files are kept in a private storage bucket (`project-files`). Nothing in it is public: every
+  preview and download uses a link that expires after 5 minutes. Deleting a project also deletes
+  its notes and files.
+
 ---
 
 ## Recovering the admin role

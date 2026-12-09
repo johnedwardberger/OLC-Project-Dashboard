@@ -8,6 +8,8 @@ const affects: Record<string, string[][]> = {
   status_updates: [['projects'], ['activity']],
   milestones: [['projects'], ['activity']],
   tasks: [['tasks'], ['activity']],
+  notes: [['notes']],
+  files: [['files']],
   activity: [['activity']],
 }
 
