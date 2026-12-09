@@ -12,6 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Alert } from '@/components/ui/alert'
 import { HEALTH_OPTIONS, healthStyles, type Health } from '@/lib/health'
 import { cn } from '@/lib/utils'
+import { useStoredFlag, useStoredSet } from '@/lib/useStoredState'
 import { personName, usePeople } from '@/features/people/usePeople'
 import { phaseOptions, useAppSettings } from '@/features/settings/useAppSettings'
 import { useProjects, useUpdateProject } from './hooks'
@@ -58,7 +59,7 @@ export default function ProjectsPage() {
   const phases = useMemo(() => phaseOptions(settings, ...(projects ?? []).map((p) => p.phase)), [settings, projects])
   const tags = useMemo(() => allTags(projects ?? []), [projects])
   const [grouped, setGrouped] = useStoredFlag(GROUP_KEY, true)
-  const [collapsed, setCollapsed] = useCollapsedSectors()
+  const [collapsed, setCollapsed] = useStoredSet(COLLAPSED_KEY)
   const [hintDismissed, setHintDismissed] = useStoredFlag(HINT_KEY, false)
   const deferredFilters = useDeferredValue(filters)
   const rows = useMemo(
@@ -438,58 +439,6 @@ function DateCell({ label, value, onChange }: { label: string; value: string | n
 const GROUP_KEY = 'olc.projects.groupBySector'
 const COLLAPSED_KEY = 'olc.projects.collapsedSectors'
 const HINT_KEY = 'olc.projects.sectorHintDismissed'
-
-function readStorage(key: string): string | null {
-  try {
-    return localStorage.getItem(key)
-  } catch {
-    return null
-  }
-}
-function writeStorage(key: string, value: string) {
-  try {
-    localStorage.setItem(key, value)
-  } catch {
-    // Private browsing or storage full: the choice just isn't remembered.
-  }
-}
-
-/** A yes/no choice remembered in this browser. */
-function useStoredFlag(key: string, fallback: boolean): [boolean, (v: boolean) => void] {
-  const [value, setValue] = useState(() => {
-    const v = readStorage(key)
-    return v === null ? fallback : v === '1'
-  })
-  return [
-    value,
-    (v: boolean) => {
-      setValue(v)
-      writeStorage(key, v ? '1' : '0')
-    },
-  ]
-}
-
-/** Which sectors (lower-cased; '' for "No sector") are collapsed, remembered in this browser. */
-function useCollapsedSectors(): [Set<string>, (sector: string, collapse: boolean) => void] {
-  const [set, setSet] = useState<Set<string>>(() => {
-    try {
-      const v: unknown = JSON.parse(readStorage(COLLAPSED_KEY) ?? '[]')
-      return new Set(Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
-    } catch {
-      return new Set()
-    }
-  })
-  const update = (sector: string, collapse: boolean) =>
-    setSet((prev) => {
-      if (prev.has(sector) === collapse) return prev
-      const next = new Set(prev)
-      if (collapse) next.add(sector)
-      else next.delete(sector)
-      writeStorage(COLLAPSED_KEY, JSON.stringify([...next]))
-      return next
-    })
-  return [set, update]
-}
 
 function SectorChip({ label, count, active, onClick }: { label: string; count: number; active: boolean; onClick: () => void }) {
   return (

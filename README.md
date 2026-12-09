@@ -154,10 +154,15 @@ The home page shows, for active (non-archived) projects:
 
 - **Summary tiles:** active projects, how many are on track, at risk or off track, overdue
   tasks, and milestones due in the next 14 days.
-- **Project cards**, worst health first, each with a 12-week **health strip** (one block per
-  week, colored by that week's last status update; grey means no update that week, and
-  hovering shows the update), next milestone, latest update and flags for **Stale**,
-  **Slipped** and overdue tasks.
+- **Projects**, grouped by sector when projects have sectors. Each sector heading shows one
+  colored dot per project and a count such as "1 off track · 2 at risk", so health is visible
+  even when the sector is collapsed (click the heading; the page remembers this in your
+  browser). Each project is one line, worst health first: health dot, name, phase and lead,
+  flags for **Stale**, **Slipped**, overdue tasks and high risks, a 12-week **health strip**
+  (one block per week, colored by that week's last status update; grey means no update that
+  week, and hovering shows the update) and its health. Click the arrow to open its details in
+  place: next milestone, target date and latest update. With more than six projects a **Find a
+  project** box appears above the list.
 - **Needs attention:** projects with no update for 14 days (projects in the last phase,
   "Complete", are skipped), tasks blocked for 7 days or more, and slipped milestones. The same
   count shows on **Dashboard** in the sidebar. Both thresholds live in `app_settings` and will

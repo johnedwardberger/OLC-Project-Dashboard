@@ -42,3 +42,22 @@ test('the tip is not shown once a project has a sector', async ({ page, mock }) 
   await expect(page.getByRole('navigation', { name: 'Sectors' })).toBeVisible()
   await expect(page.getByText('Group projects by sector:')).toHaveCount(0)
 })
+
+test('the dashboard lists projects by sector with details folded in', async ({ page, mock }) => {
+  void mock
+  await page.goto('./')
+  const panel = page.getByRole('region', { name: 'Projects' })
+  const sector = panel.getByRole('button', { name: /National Engagement/ })
+  await expect(sector).toHaveAttribute('aria-expanded', 'true')
+  await expect(panel.getByText('1 at risk')).toBeVisible()
+
+  // Details open in place.
+  await panel.getByRole('button', { name: 'Show details for Website redesign' }).click()
+  await expect(panel.getByText('Latest update')).toBeVisible()
+
+  // A collapsed sector stays collapsed after a reload.
+  await sector.click()
+  await expect(panel.getByRole('link', { name: 'Website redesign' })).toHaveCount(0)
+  await page.reload()
+  await expect(page.getByRole('region', { name: 'Projects' }).getByRole('button', { name: /National Engagement/ })).toHaveAttribute('aria-expanded', 'false')
+})
