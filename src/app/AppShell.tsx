@@ -5,6 +5,9 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/s
 import { PageSkeleton } from '@/components/FullPageSkeleton'
 import { Sidebar } from './Sidebar'
 import { UserMenu } from './UserMenu'
+import { QuickAddTask } from '@/features/tasks/QuickAddTask'
+import { useRealtimeSync } from '@/lib/realtime'
+import { useAuth } from '@/features/auth/auth-context'
 
 interface RouteHandle {
   title?: string
@@ -12,6 +15,8 @@ interface RouteHandle {
 
 export function AppShell() {
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const { profile } = useAuth()
+  useRealtimeSync(profile?.id)
   const matches = useMatches()
   const title = [...matches].reverse().map((m) => (m.handle as RouteHandle | undefined)?.title).find(Boolean)
 
@@ -60,6 +65,7 @@ export function AppShell() {
           </Suspense>
         </main>
       </div>
+      <QuickAddTask />
     </div>
   )
 }

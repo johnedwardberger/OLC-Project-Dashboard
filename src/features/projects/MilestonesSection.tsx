@@ -74,7 +74,7 @@ export function MilestonesSection({ projectId }: { projectId: string }) {
           </Button>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded border border-border bg-surface">
+        <div className="relative overflow-x-auto rounded border border-border bg-surface">
           <table className="w-full min-w-[680px] text-left text-sm">
             <thead>
               <tr className="border-b border-border">

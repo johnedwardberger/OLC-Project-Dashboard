@@ -117,7 +117,7 @@ interface TableProps {
 
 function UsersTable({ users, meId, onEdit, onDelete, onStatus, onReset }: TableProps) {
   return (
-    <div className="overflow-x-auto rounded border border-border bg-surface">
+    <div className="relative overflow-x-auto rounded border border-border bg-surface">
       <table className="w-full min-w-[720px] text-left text-sm">
         <thead>
           <tr className="border-b border-border">
