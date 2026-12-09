@@ -6,7 +6,8 @@ export function ActivityTab({ projectId }: { projectId: string }) {
       <h2 id="activity-heading" className="sr-only">
         Activity
       </h2>
-      <ActivityList projectId={projectId} />
+      <ActivityList projectId={projectId} limit={20} />
+      <p className="text-[13px] text-muted">Showing the 20 most recent changes.</p>
     </section>
   )
 }
