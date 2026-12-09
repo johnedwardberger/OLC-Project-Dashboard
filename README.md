@@ -110,6 +110,23 @@ SMTP Settings**.
 
 ---
 
+## Projects
+
+- **Projects** lists every active project. Sort by any column header, filter by phase, health,
+  lead or tag, and change phase, health, lead and dates right in the table. Tick **Show
+  archived** to see archived projects.
+- A project's page shows its details, milestones and status updates. **Post status update**
+  records where the project stands and sets its health; every update keeps the health at that
+  moment, which later feeds the health history.
+- **Milestones** keep their original date. Use **Change date** to move one and, if you like,
+  say why. The table shows how far each milestone has slipped and how many times it moved,
+  and the number of moves opens the full date history.
+- **Activity** lists who changed what. The database writes it, so it can't be edited.
+- **Archive** hides a project without losing anything (with Undo). **Delete** removes the
+  project and everything in it for good, after a confirmation.
+
+---
+
 ## Recovering the admin role
 
 If the admin's account is lost, run this one line in the Supabase **SQL Editor**, using the
