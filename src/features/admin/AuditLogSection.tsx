@@ -40,7 +40,7 @@ export function AuditLogSection() {
           No admin actions yet. Adding, editing or deactivating a user will show here.
         </p>
       ) : data ? (
-        <div className="overflow-x-auto rounded border border-border bg-surface">
+        <div className="relative overflow-x-auto rounded border border-border bg-surface">
           <table className="w-full min-w-[640px] text-left text-sm">
             <thead>
               <tr className="border-b border-border">

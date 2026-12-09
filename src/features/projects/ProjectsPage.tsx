@@ -158,7 +158,7 @@ export default function ProjectsPage() {
               </Button>
             </div>
           ) : (
-            <div className="overflow-x-auto rounded border border-border bg-surface">
+            <div className="relative overflow-x-auto rounded border border-border bg-surface">
               <table className="w-full min-w-[960px] text-left text-sm">
                 <thead>
                   <tr className="border-b border-border">

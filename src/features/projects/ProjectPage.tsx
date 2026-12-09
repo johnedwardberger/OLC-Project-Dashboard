@@ -24,6 +24,7 @@ import { ProjectFormDialog } from './ProjectFormDialog'
 import { StatusUpdateDialog } from './StatusUpdateDialog'
 import { OverviewTab } from './OverviewTab'
 import { ActivityTab } from './ActivityTab'
+import { ProjectTasksTab } from '@/features/tasks/ProjectTasksTab'
 import type { Project } from './types'
 
 export default function ProjectPage() {
@@ -160,9 +161,10 @@ function ProjectView({ project }: { project: Project }) {
         </div>
       </div>
 
-      <nav aria-label="Project sections" className="mb-6 flex gap-6 overflow-x-auto border-b border-border">
+      <nav aria-label="Project sections" className="mb-6 flex gap-6 relative overflow-x-auto border-b border-border">
         {[
           { to: base, label: 'Overview', end: true },
+          { to: `${base}/tasks`, label: 'Tasks', end: false },
           { to: `${base}/activity`, label: 'Activity', end: false },
         ].map((t) => (
           <NavLink
@@ -183,6 +185,7 @@ function ProjectView({ project }: { project: Project }) {
 
       <Routes>
         <Route index element={<OverviewTab project={project} onPostUpdate={() => setPosting(true)} />} />
+        <Route path="tasks" element={<ProjectTasksTab projectId={project.id} />} />
         <Route path="activity" element={<ActivityTab projectId={project.id} />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>

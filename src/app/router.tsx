@@ -13,6 +13,7 @@ const SettingsPage = lazy(() => import('@/features/settings/SettingsPage'))
 const NotFoundPage = lazy(() => import('./NotFoundPage'))
 const AdminPage = lazy(() => import('@/features/admin/AdminPage'))
 const ProjectsPage = lazy(() => import('@/features/projects/ProjectsPage'))
+const KanbanPage = lazy(() => import('@/features/kanban/KanbanPage'))
 const ProjectPage = lazy(() => import('@/features/projects/ProjectPage'))
 
 export function buildRouter(initialRoute?: string, linkError?: string) {
@@ -38,7 +39,7 @@ export function buildRouter(initialRoute?: string, linkError?: string) {
             { path: '/', element: <DashboardPage />, handle: { title: 'Dashboard' } },
             { path: '/projects', element: <ProjectsPage />, handle: { title: 'Projects' } },
             { path: '/projects/:projectId/*', element: <ProjectPage />, handle: { title: 'Project' } },
-            { path: '/kanban', element: <Pending.KanbanPage />, handle: { title: 'Kanban' } },
+            { path: '/kanban', element: <KanbanPage />, handle: { title: 'Kanban' } },
             { path: '/timeline', element: <Pending.TimelinePage />, handle: { title: 'Timeline' } },
             { path: '/calendar', element: <Pending.CalendarPage />, handle: { title: 'Calendar' } },
             { path: '/reports', element: <Pending.ReportsPage />, handle: { title: 'Reports' } },

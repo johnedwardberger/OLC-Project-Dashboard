@@ -34,7 +34,11 @@ export function useStatusUpdates(projectId: string) {
 }
 
 export function useMilestones(projectId: string) {
-  return useQuery({ queryKey: projectKeys.milestones(projectId), queryFn: () => projectsApi.milestones(projectId) })
+  return useQuery({
+    queryKey: projectKeys.milestones(projectId),
+    queryFn: () => projectsApi.milestones(projectId),
+    enabled: Boolean(projectId),
+  })
 }
 
 export function useMilestoneChanges(projectId: string, milestoneIds: string[] | undefined) {

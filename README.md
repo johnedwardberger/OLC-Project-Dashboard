@@ -127,6 +127,20 @@ SMTP Settings**.
 
 ---
 
+## Tasks and Kanban
+
+- Each project has a **Tasks** tab with a **List** view (group by status, assignee or
+  milestone) and a **Board** view. **Kanban** in the sidebar shows every active project's
+  tasks on one board, filtered by project, assignee or priority.
+- Drag a card to another column to change its status, or up and down to reorder. Keyboard:
+  focus a card, press Space, use the arrow keys, then Space again (Escape cancels). Enter opens
+  the card.
+- Press **N** anywhere (outside a text box) to add a task. On a project's page it goes to that
+  project.
+- Changes made by others appear on your screen within a second or so, without refreshing.
+
+---
+
 ## Recovering the admin role
 
 If the admin's account is lost, run this one line in the Supabase **SQL Editor**, using the
