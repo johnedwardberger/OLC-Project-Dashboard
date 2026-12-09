@@ -1,10 +1,15 @@
-import { useMemo } from 'react'
+import { useDeferredValue, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { HealthBadge } from '@/components/HealthBadge'
 import { HealthStrip } from '@/components/HealthStrip'
-import { formatDate, formatShortDate } from '@/lib/format'
+import { ChevronDown, ChevronRight, Search } from 'lucide-react'
+import { Input } from '@/components/ui/input'
+import { formatDate } from '@/lib/format'
+import { healthLabel, healthStyles } from '@/lib/health'
+import { useStoredSet } from '@/lib/useStoredState'
+import { groupBySector } from '@/features/projects/list-logic'
 import { cn } from '@/lib/utils'
-import { personName, usePeople } from '@/features/people/usePeople'
+import { personName, usePeople, type Person } from '@/features/people/usePeople'
 import type { Milestone, Project, StatusUpdate } from '@/features/projects/types'
 import { isTaskOverdue } from '@/features/tasks/logic'
 import type { Task } from '@/features/tasks/types'
@@ -24,11 +29,22 @@ interface Props {
 
 const severity = { off_track: 0, at_risk: 1, on_track: 2 }
 
+interface Card {
+  project: Project
+  strip: ReturnType<typeof healthStrip>
+  latest: StatusUpdate | undefined
+  next: Milestone | null | undefined
+  slipped: number
+  overdue: number
+  stale: boolean
+  highRisks: number
+}
+
 export function ProjectCards({ projects, tasks, milestones, updates, staleDays, completePhase }: Props) {
   const { data: people } = usePeople()
   // Open high-score risks, counted only where the Risks tool is on.
   const { data: risks } = risksApi.useList(null)
-  const cards = useMemo(() => {
+  const cards = useMemo((): Card[] => {
     const last = latestUpdates(updates)
     return projects
       .filter((p) => !p.archived)
@@ -49,6 +65,27 @@ export function ProjectCards({ projects, tasks, milestones, updates, staleDays, 
       })
   }, [projects, tasks, milestones, updates, staleDays, completePhase, risks])
 
+  const [query, setQuery] = useState('')
+  const q = useDeferredValue(query).trim().toLowerCase()
+  const [collapsed, setCollapsed] = useStoredSet(COLLAPSED_KEY)
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set())
+  const toggleDetails = (id: string) =>
+    setExpanded((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+
+  const shown = q ? cards.filter((c) => `${c.project.name} ${c.project.sector} ${c.project.client} ${c.project.phase}`.toLowerCase().includes(q)) : cards
+  const hasSectors = cards.some((c) => c.project.sector)
+  const groups = useMemo(() => {
+    const byId = new Map(shown.map((c) => [c.project.id, c]))
+    return groupBySector(shown.map((c) => c.project)).map((g) => ({ sector: g.sector, cards: g.projects.map((p) => byId.get(p.id)!) }))
+  }, [shown])
+
+  const row = (c: Card) => <ProjectRow key={c.project.id} card={c} people={people} open={expanded.has(c.project.id)} onToggle={() => toggleDetails(c.project.id)} />
+
   return (
     <Widget
       id="w-projects"
@@ -59,54 +96,164 @@ export function ProjectCards({ projects, tasks, milestones, updates, staleDays, 
         </Link>
       }
     >
-      <ul className="grid gap-3 md:grid-cols-2">
-        {cards.map(({ project: p, strip, latest, next, slipped, overdue, stale, highRisks }) => (
-          <li key={p.id} className="flex flex-col gap-3 rounded border border-border bg-surface p-4">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <Link to={`/projects/${p.id}`} className="font-serif text-[17px] leading-snug font-bold text-ink hover:text-navy hover:underline">
-                  {p.name}
-                </Link>
-                <p className="text-[13px] text-muted">
-                  {p.phase}
-                  {p.lead ? ` · ${personName(people, p.lead)}` : ''}
-                  {p.target_date ? ` · Target ${formatShortDate(p.target_date)}` : ''}
-                </p>
-              </div>
-              <HealthBadge health={p.health} />
-            </div>
-            <HealthStrip cells={strip} />
-            {stale || slipped || overdue || highRisks ? (
-              <ul className="flex flex-wrap gap-1.5" aria-label="Flags">
-                {stale ? <Flag tone="amber">Stale</Flag> : null}
-                {slipped ? <Flag tone="amber">{slipped === 1 ? 'Slipped' : `${slipped} slipped`}</Flag> : null}
-                {overdue ? <Flag tone="red">{overdue} overdue</Flag> : null}
-                {highRisks ? <Flag tone="red">{highRisks === 1 ? '1 high risk' : `${highRisks} high risks`}</Flag> : null}
-              </ul>
-            ) : null}
-            <dl className="flex flex-col gap-2 text-[13px]">
-              <div>
-                <dt className="label-caps">Next milestone</dt>
-                <dd className="text-ink">{next ? `${next.name}, ${formatDate(next.date)}` : <span className="text-muted">None</span>}</dd>
-              </div>
-              <div>
-                <dt className="label-caps">Latest update</dt>
-                <dd>
-                  {latest ? (
-                    <>
-                      <span className="text-muted">{formatDate(latest.created_at)}: </span>
-                      <span className="line-clamp-2 inline text-ink">{latest.body}</span>
-                    </>
-                  ) : (
-                    <span className="text-muted">No updates yet</span>
-                  )}
-                </dd>
-              </div>
-            </dl>
-          </li>
-        ))}
-      </ul>
+      {cards.length > 6 ? (
+        <div className="relative mb-3">
+          <Search aria-hidden="true" strokeWidth={1.5} className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted" />
+          <Input
+            type="search"
+            aria-label="Find a project"
+            placeholder="Find a project"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            className="h-9 pl-8 text-sm"
+          />
+        </div>
+      ) : null}
+      {shown.length === 0 ? (
+        <p className="rounded border border-border bg-surface px-4 py-6 text-center text-sm text-muted">No projects match “{query.trim()}”.</p>
+      ) : hasSectors ? (
+        <div className="flex flex-col gap-2.5">
+          {groups.map((g) => {
+            const key = g.sector.toLowerCase()
+            const open = q !== '' || !collapsed.has(key)
+            return (
+              <section key={key || '(none)'} className="rounded border border-border bg-surface">
+                <SectorHeader sector={g.sector} cards={g.cards} open={open} canCollapse={q === ''} onToggle={() => setCollapsed(key, open)} />
+                {open ? <ul className="border-t border-border">{g.cards.map(row)}</ul> : null}
+              </section>
+            )
+          })}
+        </div>
+      ) : (
+        <ul className="rounded border border-border bg-surface">{shown.map(row)}</ul>
+      )}
     </Widget>
+  )
+}
+
+const COLLAPSED_KEY = 'olc.dashboard.collapsedSectors'
+const dotFill = { on_track: 'bg-strip-green', at_risk: 'bg-strip-amber', off_track: 'bg-strip-red' } as const
+
+function healthTally(cards: Card[]): string {
+  const off = cards.filter((c) => c.project.health === 'off_track').length
+  const risk = cards.filter((c) => c.project.health === 'at_risk').length
+  if (!off && !risk) return 'All on track'
+  return [off ? `${off} off track` : '', risk ? `${risk} at risk` : ''].filter(Boolean).join(' · ')
+}
+
+function SectorHeader({ sector, cards, open, canCollapse, onToggle }: { sector: string; cards: Card[]; open: boolean; canCollapse: boolean; onToggle: () => void }) {
+  const Icon = open ? ChevronDown : ChevronRight
+  const off = cards.some((c) => c.project.health === 'off_track')
+  const risk = cards.some((c) => c.project.health === 'at_risk')
+  return (
+    <h3>
+      <button
+        type="button"
+        onClick={onToggle}
+        disabled={!canCollapse}
+        aria-expanded={open}
+        className="flex w-full flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2.5 text-left hover:bg-page/60 disabled:cursor-default disabled:hover:bg-transparent"
+      >
+        <Icon aria-hidden="true" strokeWidth={1.75} className={cn('size-4 shrink-0 text-muted', !canCollapse && 'invisible')} />
+        <span className={cn('font-semibold', sector ? 'text-ink' : 'text-muted italic')}>{sector || 'No sector'}</span>
+        <span className="font-sans text-[13px] text-muted tabular-nums">{cards.length}</span>
+        {/* One dot per project, worst first: the sector's health at a glance, even when collapsed. */}
+        <span aria-hidden="true" className="flex flex-wrap gap-1">
+          {cards.map((c) => (
+            <span key={c.project.id} title={`${c.project.name}: ${healthLabel(c.project.health)}`} className={cn('size-2.5 rounded-full', dotFill[c.project.health])} />
+          ))}
+        </span>
+        <span className={cn('ml-auto font-sans text-[13px] font-semibold', off ? healthStyles.off_track.text : risk ? healthStyles.at_risk.text : 'text-muted font-normal')}>
+          {healthTally(cards)}
+        </span>
+      </button>
+    </h3>
+  )
+}
+
+function ProjectRow({ card, people, open, onToggle }: { card: Card; people: Person[] | undefined; open: boolean; onToggle: () => void }) {
+  const { project: p, strip, latest, next } = card
+  const Icon = open ? ChevronDown : ChevronRight
+  const detailsId = `project-details-${p.id}`
+  return (
+    <li className="border-b border-border last:border-0">
+      <div className="flex items-center gap-2.5 px-3 py-2">
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={open}
+          aria-controls={detailsId}
+          aria-label={`${open ? 'Hide' : 'Show'} details for ${p.name}`}
+          className="grid size-6 shrink-0 place-items-center rounded text-muted hover:bg-page hover:text-ink"
+        >
+          <Icon aria-hidden="true" strokeWidth={1.75} className="size-4" />
+        </button>
+        <span aria-hidden="true" className={cn('size-2.5 shrink-0 rounded-full', dotFill[p.health])} />
+        <div className="min-w-0 flex-1">
+          <Link to={`/projects/${p.id}`} className="font-semibold text-ink hover:text-navy hover:underline">
+            {p.name}
+          </Link>
+          <span className="ml-2 hidden text-[13px] text-muted sm:inline">
+            {p.phase}
+            {p.lead ? ` · ${personName(people, p.lead)}` : ''}
+          </span>
+        </div>
+        <Flags card={card} className="hidden justify-end sm:flex" />
+        <HealthStrip cells={strip} className="hidden w-28 shrink-0 md:flex" />
+        <HealthBadge health={p.health} className="w-[84px] shrink-0 justify-center" />
+      </div>
+      {open ? (
+        <div id={detailsId} className="flex flex-col gap-3 border-t border-border bg-page/40 px-3 py-3 pl-[46px] text-[13px]">
+          <Flags card={card} className="flex sm:hidden" />
+          <div>
+            <p className="label-caps mb-1">Health, last 12 weeks</p>
+            <HealthStrip cells={strip} />
+          </div>
+          <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
+            <div>
+              <dt className="label-caps">Phase and lead</dt>
+              <dd className="text-ink">
+                {p.phase} · {p.lead ? personName(people, p.lead) : 'No lead'}
+              </dd>
+            </div>
+            <div>
+              <dt className="label-caps">Target</dt>
+              <dd className="text-ink">{p.target_date ? formatDate(p.target_date) : <span className="text-muted">None</span>}</dd>
+            </div>
+            <div>
+              <dt className="label-caps">Next milestone</dt>
+              <dd className="text-ink">{next ? `${next.name}, ${formatDate(next.date)}` : <span className="text-muted">None</span>}</dd>
+            </div>
+            <div className="sm:col-span-2">
+              <dt className="label-caps">Latest update</dt>
+              <dd>
+                {latest ? (
+                  <>
+                    <span className="text-muted">{formatDate(latest.created_at)}: </span>
+                    <span className="text-ink">{latest.body}</span>
+                  </>
+                ) : (
+                  <span className="text-muted">No updates yet</span>
+                )}
+              </dd>
+            </div>
+          </dl>
+        </div>
+      ) : null}
+    </li>
+  )
+}
+
+/** Stale, slipped, overdue and high-risk flags; nothing when there are none. */
+function Flags({ card: { stale, slipped, overdue, highRisks }, className }: { card: Card; className?: string }) {
+  if (!stale && !slipped && !overdue && !highRisks) return null
+  return (
+    <ul className={cn('flex-wrap gap-1', className)} aria-label="Flags">
+      {stale ? <Flag tone="amber">Stale</Flag> : null}
+      {slipped ? <Flag tone="amber">{slipped === 1 ? 'Slipped' : `${slipped} slipped`}</Flag> : null}
+      {overdue ? <Flag tone="red">{overdue} overdue</Flag> : null}
+      {highRisks ? <Flag tone="red">{highRisks === 1 ? '1 high risk' : `${highRisks} high risks`}</Flag> : null}
+    </ul>
   )
 }
 
