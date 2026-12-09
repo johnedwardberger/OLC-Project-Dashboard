@@ -38,12 +38,12 @@ export function AppShell() {
       >
         Skip to content
       </a>
-      <aside className="sticky top-0 hidden h-screen w-[232px] shrink-0 md:block">
+      <aside className="sticky top-0 hidden h-screen w-[232px] shrink-0 md:block print:hidden">
         <Sidebar attentionCount={attentionCount} />
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center gap-3 px-4 pt-4 md:px-8 md:pt-6">
+        <header className="flex items-center gap-3 px-4 pt-4 md:px-8 md:pt-6 print:hidden">
           <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
             <SheetTrigger
               className="flex size-10 items-center justify-center rounded border border-border bg-surface text-ink md:hidden"
@@ -61,7 +61,7 @@ export function AppShell() {
           </div>
         </header>
 
-        <main id="main" tabIndex={-1} className="flex-1 px-4 pt-2 pb-10 outline-none md:px-8">
+        <main id="main" tabIndex={-1} className="flex-1 px-4 pt-2 pb-10 outline-none md:px-8 print:p-0">
           <Suspense fallback={<PageSkeleton />}>
             <Outlet />
           </Suspense>

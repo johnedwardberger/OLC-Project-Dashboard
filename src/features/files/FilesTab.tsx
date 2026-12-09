@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { format, parseISO } from 'date-fns'
 import {
-  CloudUpload,
   Download,
   Eye,
   File as FileIcon,
@@ -20,6 +19,7 @@ import {
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { DropZone } from '@/components/DropZone'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Alert } from '@/components/ui/alert'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
@@ -94,7 +94,7 @@ export function FilesTab({ projectId }: { projectId: string }) {
 
   return (
     <div className="flex flex-col gap-5">
-      <DropZone onFiles={accept} maxMb={maxMb} />
+      <DropZone onFiles={accept} accept={ACCEPT} multiple hint={`PDF, Office documents, images and text files, up to ${maxMb} MB each.`} />
 
       {uploads.length ? (
         <ul aria-label="Uploads" className="flex flex-col gap-2">
@@ -192,63 +192,6 @@ export function FilesTab({ projectId }: { projectId: string }) {
           await remove.mutateAsync(deleting)
           toast.success('File deleted.')
           setDeleting(null)
-        }}
-      />
-    </div>
-  )
-}
-
-function DropZone({ onFiles, maxMb }: { onFiles: (files: FileList) => void; maxMb: number }) {
-  const input = useRef<HTMLInputElement>(null)
-  const [over, setOver] = useState(false)
-  const depth = useRef(0)
-
-  return (
-    <div
-      onDragEnter={(e) => {
-        if (!e.dataTransfer.types.includes('Files')) return
-        e.preventDefault()
-        depth.current += 1
-        setOver(true)
-      }}
-      onDragOver={(e) => {
-        if (e.dataTransfer.types.includes('Files')) e.preventDefault()
-      }}
-      onDragLeave={() => {
-        depth.current = Math.max(0, depth.current - 1)
-        if (depth.current === 0) setOver(false)
-      }}
-      onDrop={(e) => {
-        e.preventDefault()
-        depth.current = 0
-        setOver(false)
-        if (e.dataTransfer.files.length) onFiles(e.dataTransfer.files)
-      }}
-      className={cn(
-        'flex flex-col items-center gap-2 rounded border-2 border-dashed px-6 py-8 text-center transition-colors',
-        over ? 'border-navy bg-navy/5' : 'border-border bg-surface',
-      )}
-    >
-      <CloudUpload aria-hidden="true" strokeWidth={1.5} className={cn('size-8', over ? 'text-navy' : 'text-muted')} />
-      <p className="text-sm text-ink">
-        <span className="hidden sm:inline">Drag files here, or </span>
-        <button type="button" onClick={() => input.current?.click()} className="font-semibold text-navy underline underline-offset-4 sm:font-semibold">
-          <span className="sm:hidden">Choose files to upload</span>
-          <span className="hidden sm:inline">browse</span>
-        </button>
-      </p>
-      <p className="text-[13px] text-muted">PDF, Office documents, images and text files, up to {maxMb} MB each.</p>
-      <input
-        ref={input}
-        type="file"
-        multiple
-        accept={ACCEPT}
-        className="sr-only"
-        tabIndex={-1}
-        aria-hidden="true"
-        onChange={(e) => {
-          if (e.target.files?.length) onFiles(e.target.files)
-          e.target.value = ''
         }}
       />
     </div>

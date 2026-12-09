@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowDown, ArrowUp, FolderKanban, Plus, Search } from 'lucide-react'
+import { ArrowDown, ArrowUp, Download, FolderKanban, Plus, Search, Upload } from 'lucide-react'
 import { toast } from 'sonner'
 import { PageHeader } from '@/components/PageHeader'
 import { EmptyState } from '@/components/EmptyState'
@@ -25,6 +25,8 @@ import {
   type SortKey,
 } from './list-logic'
 import { ProjectFormDialog } from './ProjectFormDialog'
+import { downloadCsv } from '@/lib/csv'
+import { exportFileName, projectsCsv } from '@/features/export/csvExports'
 import { StaleFlag } from '@/features/tracking/AlertFlags'
 import { useStaleProjects } from '@/features/tracking/alerts'
 import type { Project, ProjectPatch } from './types'
@@ -71,9 +73,28 @@ export default function ProjectsPage() {
         title="Projects"
         subtitle={hasAny ? `${rows.length} of ${projects?.length} ${projects?.length === 1 ? 'project' : 'projects'}` : undefined}
         actions={
-          <Button onClick={() => setCreating(true)}>
-            <Plus aria-hidden="true" strokeWidth={1.5} /> New project
-          </Button>
+          <>
+            <Button variant="secondary" asChild>
+              <Link to="/import?type=projects">
+                <Upload aria-hidden="true" strokeWidth={1.5} /> Import from Excel
+              </Link>
+            </Button>
+            {hasAny ? (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  downloadCsv(exportFileName('projects'), projectsCsv(rows, people))
+                  toast.success(`Exported ${rows.length} ${rows.length === 1 ? 'project' : 'projects'}.`)
+                }}
+                disabled={!rows.length}
+              >
+                <Download aria-hidden="true" strokeWidth={1.5} /> Export CSV
+              </Button>
+            ) : null}
+            <Button onClick={() => setCreating(true)}>
+              <Plus aria-hidden="true" strokeWidth={1.5} /> New project
+            </Button>
+          </>
         }
       />
 

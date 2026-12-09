@@ -114,3 +114,31 @@
     @apply pointer-events-none float-left h-0 text-muted/70;
   }
 }
+
+/* Print: a plain, letterhead-style document. Navigation is hidden with print:hidden. */
+@media print {
+  @page {
+    size: letter;
+    margin: 0.6in 0.65in;
+  }
+  html,
+  body {
+    background: #ffffff !important;
+    height: auto !important;
+    font-size: 10.5pt;
+  }
+  #root {
+    height: auto !important;
+  }
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+  [data-sonner-toaster] {
+    display: none !important;
+  }
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
