@@ -15,13 +15,15 @@ import { Textarea } from '@/components/ui/textarea'
 import { Select } from '@/components/ui/select'
 import { FormField } from '@/components/ui/form-field'
 import { Alert } from '@/components/ui/alert'
-import { useCreateProject, useUpdateProject } from './hooks'
+import { useCreateProject, useProjects, useUpdateProject } from './hooks'
+import { allSectors } from './list-logic'
 import type { Project } from './types'
 
 const schema = z
   .object({
     name: z.string().trim().min(1, 'Enter a project name.').max(120, 'Keep the name under 120 characters.'),
     client: z.string().trim().max(120),
+    sector: z.string().trim().max(120, 'Keep the sector under 120 characters.'),
     description: z.string().trim().max(5000),
     phase: z.string().min(1),
     lead: z.string(),
@@ -51,6 +53,8 @@ export function ProjectFormDialog({ open, onOpenChange, project }: Props) {
   const update = useUpdateProject()
   const [error, setError] = useState<string | null>(null)
   const phases = phaseOptions(settings, project?.phase)
+  const { data: projects } = useProjects()
+  const sectors = allSectors(projects ?? [])
 
   const { register, handleSubmit, formState, reset } = useForm<Values>({
     resolver: zodResolver(schema),
@@ -58,6 +62,7 @@ export function ProjectFormDialog({ open, onOpenChange, project }: Props) {
       ? {
           name: project?.name ?? '',
           client: project?.client ?? '',
+          sector: project?.sector ?? '',
           description: project?.description ?? '',
           phase: project?.phase ?? phases[0] ?? 'Planning',
           lead: project ? (project.lead ?? '') : (profile?.id ?? ''),
@@ -81,6 +86,7 @@ export function ProjectFormDialog({ open, onOpenChange, project }: Props) {
     const input = {
       name: v.name,
       client: v.client,
+      sector: v.sector,
       description: v.description,
       phase: v.phase,
       lead: v.lead || null,
@@ -114,9 +120,24 @@ export function ProjectFormDialog({ open, onOpenChange, project }: Props) {
           <FormField id="project-name" label="Name" error={formState.errors.name?.message}>
             <Input autoComplete="off" autoFocus {...register('name')} />
           </FormField>
-          <FormField id="project-client" label="Client (optional)" error={formState.errors.client?.message}>
-            <Input autoComplete="off" {...register('client')} />
-          </FormField>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField
+              id="project-sector"
+              label="Sector (optional)"
+              hint="Groups projects on the Projects page. Pick one or type a new one."
+              error={formState.errors.sector?.message}
+            >
+              <Input autoComplete="off" list="project-sector-options" {...register('sector')} />
+            </FormField>
+            <FormField id="project-client" label="Client (optional)" error={formState.errors.client?.message}>
+              <Input autoComplete="off" {...register('client')} />
+            </FormField>
+          </div>
+          <datalist id="project-sector-options">
+            {sectors.map((s) => (
+              <option key={s} value={s} />
+            ))}
+          </datalist>
           <FormField id="project-description" label="Description (optional)" error={formState.errors.description?.message}>
             <Textarea rows={3} {...register('description')} />
           </FormField>

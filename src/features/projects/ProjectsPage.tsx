@@ -1,6 +1,6 @@
 import { memo, useDeferredValue, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowDown, ArrowUp, Download, FolderKanban, Plus, Search, Upload } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Download, FolderKanban, Plus, Search, Upload } from 'lucide-react'
 import { toast } from 'sonner'
 import { PageHeader } from '@/components/PageHeader'
 import { EmptyState } from '@/components/EmptyState'
@@ -15,7 +15,20 @@ import { cn } from '@/lib/utils'
 import { personName, usePeople } from '@/features/people/usePeople'
 import { phaseOptions, useAppSettings } from '@/features/settings/useAppSettings'
 import { useProjects, useUpdateProject } from './hooks'
-import { activeFilterCount, allTags, emptyFilters, filterProjects, sortProjects, type ProjectFilters, type Sort, type SortKey } from './list-logic'
+import {
+  activeFilterCount,
+  allSectors,
+  allTags,
+  emptyFilters,
+  filterProjects,
+  groupBySector,
+  NO_SECTOR,
+  sortProjects,
+  type ProjectFilters,
+  type SectorGroup,
+  type Sort,
+  type SortKey,
+} from './list-logic'
 import { ProjectFormDialog } from './ProjectFormDialog'
 import { downloadCsv } from '@/lib/csv'
 import { exportFileName, projectsCsv } from '@/features/export/csvExports'
@@ -44,6 +57,8 @@ export default function ProjectsPage() {
 
   const phases = useMemo(() => phaseOptions(settings, ...(projects ?? []).map((p) => p.phase)), [settings, projects])
   const tags = useMemo(() => allTags(projects ?? []), [projects])
+  const [grouped, setGrouped] = useStoredFlag(GROUP_KEY, true)
+  const [collapsed, setCollapsed] = useCollapsedSectors()
   const deferredFilters = useDeferredValue(filters)
   const rows = useMemo(
     () =>
@@ -58,6 +73,21 @@ export default function ProjectsPage() {
   const toggleSort = (key: SortKey) => setSort((s) => (s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'asc' }))
 
   const hasAny = (projects?.length ?? 0) > 0
+  // Sector chips count the projects that pass every filter except the sector one.
+  const sectorCounts = useMemo(() => {
+    const base = filterProjects(projects ?? [], { ...deferredFilters, sector: '' })
+    const counts = new Map<string, number>()
+    for (const p of base) counts.set(p.sector.toLowerCase(), (counts.get(p.sector.toLowerCase()) ?? 0) + 1)
+    return { total: base.length, counts }
+  }, [projects, deferredFilters])
+  const sectors = useMemo(() => allSectors((projects ?? []).filter((p) => p.archived === filters.showArchived)), [projects, filters.showArchived])
+  const hasUnsectored = (sectorCounts.counts.get('') ?? 0) > 0
+  // With no sectors at all there is nothing to group by.
+  const groups = useMemo(() => (grouped && sectors.length ? groupBySector(rows) : null), [grouped, sectors.length, rows])
+  // While searching, show every match rather than hiding some in collapsed sectors.
+  const searching = deferredFilters.search.trim() !== ''
+  const isOpen = (g: SectorGroup) => searching || !collapsed.has(g.sector.toLowerCase())
+  const toggleGroup = (g: SectorGroup) => setCollapsed(g.sector.toLowerCase(), isOpen(g))
 
   return (
     <>
@@ -118,7 +148,7 @@ export default function ProjectsPage() {
               <Input
                 type="search"
                 aria-label="Search projects"
-                placeholder="Search name, client or tag"
+                placeholder="Search projects"
                 value={filters.search}
                 onChange={(e) => set('search', e.target.value)}
                 className="h-9 pl-8 text-sm"
@@ -166,6 +196,47 @@ export default function ProjectsPage() {
             ) : null}
           </div>
 
+          {sectors.length ? (
+            <nav aria-label="Sectors" className="-mt-1 flex flex-wrap items-center gap-1.5">
+              <SectorChip label="All sectors" count={sectorCounts.total} active={filters.sector === ''} onClick={() => set('sector', '')} />
+              {sectors.map((name) => (
+                <SectorChip
+                  key={name}
+                  label={name}
+                  count={sectorCounts.counts.get(name.toLowerCase()) ?? 0}
+                  active={filters.sector.toLowerCase() === name.toLowerCase()}
+                  onClick={() => set('sector', filters.sector.toLowerCase() === name.toLowerCase() ? '' : name)}
+                />
+              ))}
+              {hasUnsectored ? (
+                <SectorChip
+                  label="No sector"
+                  count={sectorCounts.counts.get('') ?? 0}
+                  active={filters.sector === NO_SECTOR}
+                  onClick={() => set('sector', filters.sector === NO_SECTOR ? '' : NO_SECTOR)}
+                />
+              ) : null}
+              <span className="ml-auto flex items-center gap-3">
+                {grouped && groups && groups.length > 1 && !searching ? (
+                  <Button
+                    variant="link"
+                    size="sm"
+                    onClick={() => {
+                      const anyOpen = groups.some(isOpen)
+                      for (const g of groups) setCollapsed(g.sector.toLowerCase(), anyOpen)
+                    }}
+                  >
+                    {groups.some(isOpen) ? 'Collapse all' : 'Expand all'}
+                  </Button>
+                ) : null}
+                <label className="flex items-center gap-2 text-[13px] text-ink">
+                  <input type="checkbox" className="size-4 accent-navy" checked={grouped} onChange={(e) => setGrouped(e.target.checked)} />
+                  Group by sector
+                </label>
+              </span>
+            </nav>
+          ) : null}
+
           {rows.length === 0 ? (
             <div className="rounded border border-border bg-surface px-6 py-10 text-center text-sm text-muted">
               {filters.showArchived ? 'No archived projects match these filters.' : 'No projects match these filters.'}{' '}
@@ -207,11 +278,25 @@ export default function ProjectsPage() {
                     ))}
                   </tr>
                 </thead>
-                <tbody>
-                  {rows.map((p) => (
-                    <ProjectRow key={p.id} project={p} phases={phases} stale={stale.has(p.id)} />
-                  ))}
-                </tbody>
+                {groups ? (
+                  groups.map((g) => {
+                    const open = isOpen(g)
+                    return (
+                      <tbody key={g.sector.toLowerCase() || NO_SECTOR}>
+                        <SectorHeaderRow group={g} open={open} canCollapse={!searching} onToggle={() => toggleGroup(g)} />
+                        {open
+                          ? g.projects.map((p) => <ProjectRow key={p.id} project={p} phases={phases} stale={stale.has(p.id)} nested />)
+                          : null}
+                      </tbody>
+                    )
+                  })
+                ) : (
+                  <tbody>
+                    {rows.map((p) => (
+                      <ProjectRow key={p.id} project={p} phases={phases} stale={stale.has(p.id)} showSector />
+                    ))}
+                  </tbody>
+                )}
               </table>
             </div>
           )}
@@ -239,7 +324,21 @@ function FilterSelect({ label, value, onChange, children }: { label: string; val
 }
 
 // Memoised: filtering or sorting re-renders only rows whose data changed.
-const ProjectRow = memo(function ProjectRow({ project: p, phases, stale }: { project: Project; phases: string[]; stale: boolean }) {
+const ProjectRow = memo(function ProjectRow({
+  project: p,
+  phases,
+  stale,
+  nested = false,
+  showSector = false,
+}: {
+  project: Project
+  phases: string[]
+  stale: boolean
+  /** Indent under a sector heading. */
+  nested?: boolean
+  /** Show the sector under the name (when the table isn't grouped). */
+  showSector?: boolean
+}) {
   const { data: people } = usePeople()
   const update = useUpdateProject()
   const save = (patch: ProjectPatch) => update.mutate({ id: p.id, patch })
@@ -256,12 +355,14 @@ const ProjectRow = memo(function ProjectRow({ project: p, phases, stale }: { pro
 
   return (
     <tr className={cn('border-b border-border last:border-0 hover:bg-page/60', p.archived && 'text-muted')}>
-      <td className={cn(cell, 'pl-4')}>
+      <td className={cn(cell, nested ? 'pl-10' : 'pl-4')}>
         <Link to={`/projects/${p.id}`} className="font-semibold text-ink hover:text-navy hover:underline">
           {p.name}
         </Link>
         {stale ? <StaleFlag className="ml-2 align-middle" /> : null}
-        {p.client ? <div className="text-[13px] text-muted">{p.client}</div> : null}
+        {p.client || (showSector && p.sector) ? (
+          <div className="text-[13px] text-muted">{[showSector ? p.sector : '', p.client].filter(Boolean).join(' · ')}</div>
+        ) : null}
         {p.archived ? <div className="label-caps mt-0.5">Archived</div> : null}
       </td>
       <td className={cell}>
@@ -328,5 +429,106 @@ function DateCell({ label, value, onChange }: { label: string; value: string | n
       }}
       className="h-8 w-[136px] rounded border border-border bg-surface px-2 text-[13px] text-ink focus-visible:border-navy"
     />
+  )
+}
+
+const GROUP_KEY = 'olc.projects.groupBySector'
+const COLLAPSED_KEY = 'olc.projects.collapsedSectors'
+
+function readStorage(key: string): string | null {
+  try {
+    return localStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
+function writeStorage(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value)
+  } catch {
+    // Private browsing or storage full: the choice just isn't remembered.
+  }
+}
+
+/** A yes/no choice remembered in this browser. */
+function useStoredFlag(key: string, fallback: boolean): [boolean, (v: boolean) => void] {
+  const [value, setValue] = useState(() => {
+    const v = readStorage(key)
+    return v === null ? fallback : v === '1'
+  })
+  return [
+    value,
+    (v: boolean) => {
+      setValue(v)
+      writeStorage(key, v ? '1' : '0')
+    },
+  ]
+}
+
+/** Which sectors (lower-cased; '' for "No sector") are collapsed, remembered in this browser. */
+function useCollapsedSectors(): [Set<string>, (sector: string, collapse: boolean) => void] {
+  const [set, setSet] = useState<Set<string>>(() => {
+    try {
+      const v: unknown = JSON.parse(readStorage(COLLAPSED_KEY) ?? '[]')
+      return new Set(Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
+    } catch {
+      return new Set()
+    }
+  })
+  const update = (sector: string, collapse: boolean) =>
+    setSet((prev) => {
+      if (prev.has(sector) === collapse) return prev
+      const next = new Set(prev)
+      if (collapse) next.add(sector)
+      else next.delete(sector)
+      writeStorage(COLLAPSED_KEY, JSON.stringify([...next]))
+      return next
+    })
+  return [set, update]
+}
+
+function SectorChip({ label, count, active, onClick }: { label: string; count: number; active: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={cn(
+        'inline-flex h-7 items-center gap-1.5 rounded-full border px-3 text-[13px]',
+        active ? 'border-navy bg-navy text-white' : 'border-border bg-surface text-ink hover:border-navy',
+      )}
+    >
+      {label}
+      <span className={cn('tabular-nums', active ? 'text-white/80' : 'text-muted')}>{count}</span>
+    </button>
+  )
+}
+
+function SectorHeaderRow({ group, open, canCollapse, onToggle }: { group: SectorGroup; open: boolean; canCollapse: boolean; onToggle: () => void }) {
+  const name = group.sector || 'No sector'
+  const n = group.projects.length
+  const atRisk = group.projects.filter((p) => p.health === 'at_risk').length
+  const offTrack = group.projects.filter((p) => p.health === 'off_track').length
+  const Icon = open ? ChevronDown : ChevronRight
+  return (
+    <tr className="border-b border-border bg-page">
+      <th scope="rowgroup" colSpan={columns.length} className="px-2 py-1.5 text-left font-normal">
+        <button
+          type="button"
+          onClick={onToggle}
+          disabled={!canCollapse}
+          aria-expanded={open}
+          className="inline-flex items-center gap-2 rounded px-2 py-1 text-left hover:bg-surface disabled:cursor-default disabled:hover:bg-transparent"
+        >
+          <Icon aria-hidden="true" strokeWidth={1.75} className={cn('size-4 text-muted', !canCollapse && 'invisible')} />
+          <span className={cn('font-semibold', group.sector ? 'text-ink' : 'text-muted italic')}>{name}</span>
+          <span className="text-[13px] text-muted tabular-nums">
+            {n} {n === 1 ? 'project' : 'projects'}
+          </span>
+          {offTrack ? <span className={cn('text-[13px] font-semibold', healthStyles.off_track.text)}>{offTrack} off track</span> : null}
+          {atRisk ? <span className={cn('text-[13px] font-semibold', healthStyles.at_risk.text)}>{atRisk} at risk</span> : null}
+        </button>
+      </th>
+    </tr>
   )
 }

@@ -5,6 +5,8 @@ export interface Project {
   name: string
   description: string
   client: string
+  /** Mission theme or sector the project sits under; '' means none. */
+  sector: string
   lead: string | null
   phase: string
   health: Health
@@ -18,7 +20,7 @@ export interface Project {
   created_by: string | null
 }
 
-export type ProjectInput = Pick<Project, 'name' | 'description' | 'client' | 'lead' | 'phase' | 'start_date' | 'target_date' | 'tags'> & {
+export type ProjectInput = Pick<Project, 'name' | 'description' | 'client' | 'sector' | 'lead' | 'phase' | 'start_date' | 'target_date' | 'tags'> & {
   health?: Health
 }
 

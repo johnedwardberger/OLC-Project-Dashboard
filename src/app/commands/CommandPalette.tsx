@@ -121,7 +121,7 @@ function PaletteBody({ mode, onClose, onPickUpdate, onPickMetric }: Props & { mo
 
   const items = useMemo<Item[]>(() => {
     if (mode === 'update') {
-      return rank(live, q, (p) => `${p.name} ${p.client}`, 50).map((p) => ({
+      return rank(live, q, (p) => `${p.name} ${p.client} ${p.sector}`, 50).map((p) => ({
         id: `u-${p.id}`,
         group: 'Post a status update for',
         label: p.name,
@@ -215,7 +215,7 @@ function PaletteBody({ mode, onClose, onPickUpdate, onPickMetric }: Props & { mo
     }
 
     out.push(
-      ...rank(projects ?? [], q, (p) => `${p.name} ${p.client} ${p.tags.join(' ')}`, PER_GROUP).map((p) => ({
+      ...rank(projects ?? [], q, (p) => `${p.name} ${p.client} ${p.sector} ${p.tags.join(' ')}`, PER_GROUP).map((p) => ({
         id: `p-${p.id}`,
         group: 'Projects',
         label: p.name,

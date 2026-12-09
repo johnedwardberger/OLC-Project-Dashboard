@@ -18,12 +18,17 @@ export interface FieldDef {
 }
 
 export const PROJECT_FIELDS: FieldDef[] = [
-  { key: 'name', label: 'Name', required: true, aliases: ['name', 'project', 'project name', 'title'] },
+  { key: 'name', label: 'Name', required: true, aliases: ['name', 'project', 'project name', 'title', 'initiative', 'initiative name'] },
+  {
+    key: 'sector',
+    label: 'Sector',
+    aliases: ['sector', 'mission theme', 'main mission theme', 'theme', 'program', 'programme', 'portfolio', 'area', 'focus area', 'group', 'workstream'],
+  },
   { key: 'description', label: 'Description', aliases: ['description', 'details', 'summary', 'notes'] },
   { key: 'client', label: 'Client', aliases: ['client', 'customer', 'department', 'sponsor'] },
   { key: 'phase', label: 'Phase', aliases: ['phase', 'stage'] },
   { key: 'health', label: 'Health', aliases: ['health', 'status', 'rag', 'rag status'] },
-  { key: 'lead', label: 'Lead', aliases: ['lead', 'owner', 'project lead', 'manager', 'project manager', 'pm'] },
+  { key: 'lead', label: 'Lead', aliases: ['lead', 'primary contact', 'owner', 'project lead', 'manager', 'project manager', 'pm'] },
   { key: 'start_date', label: 'Start date', aliases: ['start', 'start date', 'begin', 'begins', 'kickoff'] },
   { key: 'target_date', label: 'Target date', aliases: ['target', 'target date', 'end', 'end date', 'due', 'due date', 'deadline', 'finish'] },
   { key: 'tags', label: 'Tags', aliases: ['tags', 'tag', 'labels', 'category', 'categories'] },
@@ -174,6 +179,7 @@ export interface ProjectRecord {
   name: string
   description: string
   client: string
+  sector: string
   phase: string
   health: Health
   lead: string | null
@@ -221,10 +227,31 @@ function dates(raw: Record<string, Cell>, values: Record<string, string>, startK
   return { start: s, end: e }
 }
 
+/**
+ * A row that only names a sector, with nothing else filled in, is a heading: the projects under it
+ * belong to that sector until the next heading. This is how a sheet often nests projects, for example
+ *
+ *   Main Mission Theme          | Initiative
+ *   International Partnerships  |
+ *                               | India
+ *                               | Cambridge
+ */
+function isSectorHeading(values: Record<string, string>): boolean {
+  return Boolean(values.sector) && Object.entries(values).every(([k, v]) => k === 'sector' || v === '')
+}
+
 export function prepareProjects(rows: Cell[][], mapping: Mapping, ctx: Context & { phases: string[]; defaultPhase: string }): PreparedRow<ProjectRecord>[] {
-  return rows.map((row, i) => {
+  let heading = ''
+  const out: PreparedRow<ProjectRecord>[] = []
+  rows.forEach((row, i) => {
     const { values, raw } = pick(row, mapping)
+    if (isSectorHeading(values)) {
+      heading = values.sector!
+      return
+    }
     const issues: RowIssue[] = []
+    const sector = values.sector || heading
+    if (sector.length > 120) issues.push({ field: 'sector', level: 'error', message: 'The sector is longer than 120 characters.' })
     const name = values.name ?? ''
     if (!name) issues.push({ field: 'name', level: 'error', message: 'The name is empty.' })
     if (name.length > 120) issues.push({ field: 'name', level: 'error', message: 'The name is longer than 120 characters.' })
@@ -255,6 +282,7 @@ export function prepareProjects(rows: Cell[][], mapping: Mapping, ctx: Context &
       name,
       description: values.description ?? '',
       client: values.client ?? '',
+      sector,
       phase,
       health,
       lead,
@@ -262,8 +290,10 @@ export function prepareProjects(rows: Cell[][], mapping: Mapping, ctx: Context &
       target_date: d.end,
       tags: values.tags ? splitTags(values.tags) : [],
     }
-    return { line: i + 2, values, issues, record: issues.some((x) => x.level === 'error') ? null : record }
+    if (!values.sector && heading) values.sector = heading
+    out.push({ line: i + 2, values, issues, record: issues.some((x) => x.level === 'error') ? null : record })
   })
+  return out
 }
 
 export function prepareTasks(rows: Cell[][], mapping: Mapping, ctx: Context & { projectId: string }): PreparedRow<TaskRecord>[] {

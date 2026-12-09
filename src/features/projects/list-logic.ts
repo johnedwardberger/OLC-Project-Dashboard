@@ -8,10 +8,15 @@ export interface ProjectFilters {
   /** '' = anyone, 'none' = no lead, otherwise a person id */
   lead: string
   tag: string
+  /** '' = any sector, NO_SECTOR = projects without one, otherwise a sector name */
+  sector: string
   showArchived: boolean
 }
 
-export const emptyFilters: ProjectFilters = { search: '', phase: '', health: '', lead: '', tag: '', showArchived: false }
+/** Filter value for projects that have no sector. Real sectors are trimmed, so none starts with a space. */
+export const NO_SECTOR = ' none'
+
+export const emptyFilters: ProjectFilters = { search: '', phase: '', health: '', lead: '', tag: '', sector: '', showArchived: false }
 
 export function filterProjects(projects: Project[], f: ProjectFilters): Project[] {
   const q = f.search.trim().toLowerCase()
@@ -20,14 +25,15 @@ export function filterProjects(projects: Project[], f: ProjectFilters): Project[
     if (f.phase && p.phase !== f.phase) return false
     if (f.health && p.health !== f.health) return false
     if (f.lead === 'none' ? p.lead !== null : f.lead && p.lead !== f.lead) return false
+    if (f.sector && p.sector.toLowerCase() !== (f.sector === NO_SECTOR ? '' : f.sector.toLowerCase())) return false
     if (f.tag && !p.tags.some((t) => t.toLowerCase() === f.tag.toLowerCase())) return false
-    if (q && !`${p.name} ${p.client} ${p.tags.join(' ')}`.toLowerCase().includes(q)) return false
+    if (q && !`${p.name} ${p.client} ${p.sector} ${p.tags.join(' ')}`.toLowerCase().includes(q)) return false
     return true
   })
 }
 
 export function activeFilterCount(f: ProjectFilters): number {
-  return [f.search.trim(), f.phase, f.health, f.lead, f.tag, f.showArchived ? 'x' : ''].filter(Boolean).length
+  return [f.search.trim(), f.phase, f.health, f.lead, f.tag, f.sector, f.showArchived ? 'x' : ''].filter(Boolean).length
 }
 
 export type SortKey = 'name' | 'phase' | 'health' | 'lead' | 'start_date' | 'target_date'
@@ -80,4 +86,36 @@ export function allTags(projects: Project[]): string[] {
   const map = new Map<string, string>()
   for (const p of projects) for (const t of p.tags) if (!map.has(t.toLowerCase())) map.set(t.toLowerCase(), t)
   return [...map.values()].sort((a, b) => a.localeCompare(b))
+}
+
+/** Every sector in use, A to Z, ignoring case. */
+export function allSectors(projects: Project[]): string[] {
+  const map = new Map<string, string>()
+  for (const p of projects) if (p.sector && !map.has(p.sector.toLowerCase())) map.set(p.sector.toLowerCase(), p.sector)
+  return [...map.values()].sort((a, b) => a.localeCompare(b))
+}
+
+export interface SectorGroup {
+  /** The sector name, or '' for projects with no sector. */
+  sector: string
+  projects: Project[]
+}
+
+/**
+ * Split already-sorted projects into sector groups, keeping their order inside each group.
+ * Groups run A to Z (sectors differing only in case are merged); "No sector" comes last.
+ */
+export function groupBySector(projects: Project[]): SectorGroup[] {
+  const groups = new Map<string, SectorGroup>()
+  for (const p of projects) {
+    const key = p.sector.toLowerCase()
+    let g = groups.get(key)
+    if (!g) groups.set(key, (g = { sector: p.sector, projects: [] }))
+    g.projects.push(p)
+  }
+  return [...groups.values()].sort((a, b) => {
+    if (!a.sector) return 1
+    if (!b.sector) return -1
+    return a.sector.localeCompare(b.sector)
+  })
 }

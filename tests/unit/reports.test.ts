@@ -5,7 +5,7 @@ import type { Task } from '@/features/tasks/types'
 import type { Risk } from '@/features/tools/types'
 
 const P = (o: Partial<Project>): Project =>
-  ({ id: 'p1', name: 'Portal', description: '', client: '', lead: null, phase: 'Design', health: 'on_track', start_date: null, target_date: null, tags: [], archived: false, enabled_tools: [], created_at: '2026-10-01T00:00:00Z', updated_at: '', created_by: null, ...o }) as Project
+  ({ id: 'p1', name: 'Portal', description: '', client: '', sector: '', lead: null, phase: 'Design', health: 'on_track', start_date: null, target_date: null, tags: [], archived: false, enabled_tools: [], created_at: '2026-10-01T00:00:00Z', updated_at: '', created_by: null, ...o }) as Project
 const M = (o: Partial<Milestone>): Milestone => ({ id: 'm', project_id: 'p1', name: 'M', original_date: '2026-12-20', date: '2026-12-20', done: false, done_at: null, created_at: '', ...o })
 const now = new Date(2026, 11, 9, 12)
 const range = { from: '2026-12-03', to: '2026-12-09' }
