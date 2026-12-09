@@ -153,19 +153,25 @@ function SectorHeader({ sector, cards, open, canCollapse, onToggle }: { sector: 
         onClick={onToggle}
         disabled={!canCollapse}
         aria-expanded={open}
-        className="flex w-full flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2.5 text-left hover:bg-page/60 disabled:cursor-default disabled:hover:bg-transparent"
+        className="flex w-full flex-col gap-1.5 px-3 py-2.5 text-left sm:flex-row sm:items-center sm:gap-3 hover:bg-page/60 disabled:cursor-default disabled:hover:bg-transparent"
       >
-        <Icon aria-hidden="true" strokeWidth={1.75} className={cn('size-4 shrink-0 text-muted', !canCollapse && 'invisible')} />
-        <span className={cn('font-semibold', sector ? 'text-ink' : 'text-muted italic')}>{sector || 'No sector'}</span>
-        <span className="font-sans text-[13px] text-muted tabular-nums">{cards.length}</span>
-        {/* One dot per project, worst first: the sector's health at a glance, even when collapsed. */}
-        <span aria-hidden="true" className="flex flex-wrap gap-1">
-          {cards.map((c) => (
-            <span key={c.project.id} title={`${c.project.name}: ${healthLabel(c.project.health)}`} className={cn('size-2.5 rounded-full', dotFill[c.project.health])} />
-          ))}
+        <span className="flex items-baseline gap-3">
+          <Icon aria-hidden="true" strokeWidth={1.75} className={cn('size-4 shrink-0 self-center text-muted', !canCollapse && 'invisible')} />
+          <span className={cn('min-w-0 font-semibold', sector ? 'text-ink' : 'text-muted italic')}>{sector || 'No sector'}</span>
+          <span className="font-sans text-[13px] text-muted tabular-nums">{cards.length}</span>
         </span>
-        <span className={cn('ml-auto font-sans text-[13px] font-semibold', off ? healthStyles.off_track.text : risk ? healthStyles.at_risk.text : 'text-muted font-normal')}>
-          {healthTally(cards)}
+        {/* One dot per project, worst first, and the tally: the sector's health at a glance, even when closed.
+            On phones this is a second line starting under the sector name, so the dots line up on every card;
+            wider screens keep it on the same line as the name. */}
+        <span className="flex items-center gap-3 pl-7 sm:flex-1 sm:pl-0">
+          <span aria-hidden="true" className="flex flex-wrap gap-1">
+            {cards.map((c) => (
+              <span key={c.project.id} title={`${c.project.name}: ${healthLabel(c.project.health)}`} className={cn('size-2.5 rounded-full', dotFill[c.project.health])} />
+            ))}
+          </span>
+          <span className={cn('ml-auto shrink-0 font-sans text-[13px] font-semibold', off ? healthStyles.off_track.text : risk ? healthStyles.at_risk.text : 'font-normal text-muted')}>
+            {healthTally(cards)}
+          </span>
         </span>
       </button>
     </h3>
