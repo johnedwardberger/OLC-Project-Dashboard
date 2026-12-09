@@ -141,6 +141,25 @@ SMTP Settings**.
 
 ---
 
+## Dashboard
+
+The home page shows, for active (non-archived) projects:
+
+- **Summary tiles:** active projects, how many are on track, at risk or off track, overdue
+  tasks, and milestones due in the next 14 days.
+- **Project cards**, worst health first, each with a 12-week **health strip** (one block per
+  week, colored by that week's last status update; grey means no update that week, and
+  hovering shows the update), next milestone, latest update and flags for **Stale**,
+  **Slipped** and overdue tasks.
+- **Needs attention:** projects with no update for 14 days (projects in the last phase,
+  "Complete", are skipped), tasks blocked for 7 days or more, and slipped milestones. The same
+  count shows on **Dashboard** in the sidebar. Both thresholds live in `app_settings` and will
+  be editable in Settings.
+- **This week:** tasks and milestones due in the next 7 days, plus anything overdue.
+- **Recent activity** across all projects.
+
+---
+
 ## Recovering the admin role
 
 If the admin's account is lost, run this one line in the Supabase **SQL Editor**, using the

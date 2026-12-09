@@ -67,6 +67,12 @@ export const projectsApi = {
       await supabase.from('milestones').select('*').eq('project_id', projectId).order('date').order('name'),
     )
   },
+  async allMilestones(): Promise<Milestone[]> {
+    return check(await supabase.from('milestones').select('*').order('date'))
+  },
+  async allStatusUpdates(): Promise<StatusUpdate[]> {
+    return check(await supabase.from('status_updates').select('*').order('created_at', { ascending: false }))
+  },
   async milestoneChanges(milestoneIds: string[]): Promise<MilestoneChange[]> {
     if (!milestoneIds.length) return []
     return check(

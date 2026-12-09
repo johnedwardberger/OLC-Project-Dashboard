@@ -7,7 +7,7 @@ import { mainNav, secondaryNav, type NavItem } from './nav'
 
 interface SidebarProps {
   onNavigate?: () => void
-  /** Count shown on the Dashboard item (Needs attention). Filled in a later phase. */
+  /** Count shown on the Dashboard item (Needs attention). */
   attentionCount?: number
 }
 
