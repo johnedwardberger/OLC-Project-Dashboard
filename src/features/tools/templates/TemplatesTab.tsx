@@ -15,11 +15,12 @@ import { templateItemsApi, templatesApi } from '../hooks'
 import type { ChecklistTemplate, TemplateItem } from '../types'
 import { parseItems, useApplyTemplate, useSaveTemplate } from './api'
 
-export function TemplatesTab({ projectId }: { projectId: string }) {
+/** Shared checklist templates. Without a project (Settings) it only manages the templates. */
+export function TemplatesTab({ projectId }: { projectId?: string }) {
   const templates = templatesApi.useList(null)
   const items = templateItemsApi.useList(null)
   const remove = templatesApi.useRemove(null)
-  const apply = useApplyTemplate(projectId)
+  const apply = useApplyTemplate(projectId ?? '')
   const [editing, setEditing] = useState<ChecklistTemplate | 'new' | null>(null)
   const [savingProject, setSavingProject] = useState(false)
   const [deleting, setDeleting] = useState<ChecklistTemplate | null>(null)
@@ -40,12 +41,16 @@ export function TemplatesTab({ projectId }: { projectId: string }) {
     <div className="flex max-w-5xl flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-xl text-sm text-muted">
-          A checklist template is a saved list of tasks. Add one to this project to create its tasks in To do. Templates are shared by every project.
+          {projectId
+            ? 'A checklist template is a saved list of tasks. Add one to this project to create its tasks in To do. Templates are shared by every project.'
+            : 'A checklist template is a saved list of tasks that anyone can add to a project from its Checklists tab.'}
         </p>
         <div className="flex gap-2">
-          <Button size="sm" variant="secondary" onClick={() => setSavingProject(true)}>
-            <Save aria-hidden="true" strokeWidth={1.5} /> Save this project's tasks
-          </Button>
+          {projectId ? (
+            <Button size="sm" variant="secondary" onClick={() => setSavingProject(true)}>
+              <Save aria-hidden="true" strokeWidth={1.5} /> Save this project's tasks
+            </Button>
+          ) : null}
           <Button size="sm" onClick={() => setEditing('new')}>
             <Plus aria-hidden="true" strokeWidth={1.5} /> New template
           </Button>
@@ -81,15 +86,17 @@ export function TemplatesTab({ projectId }: { projectId: string }) {
                     {its.length > 6 ? <li className="list-none text-muted">and {its.length - 6} more</li> : null}
                   </ol>
                 ) : null}
-                <Button size="sm" variant="secondary" className="mt-auto self-start" disabled={!its.length || apply.isPending} onClick={() => setApplying(t)}>
-                  <ListPlus aria-hidden="true" strokeWidth={1.5} /> Add to this project
-                </Button>
+                {projectId ? (
+                  <Button size="sm" variant="secondary" className="mt-auto self-start" disabled={!its.length || apply.isPending} onClick={() => setApplying(t)}>
+                    <ListPlus aria-hidden="true" strokeWidth={1.5} /> Add to this project
+                  </Button>
+                ) : null}
               </li>
             )
           })}
         </ul>
       ) : (
-        <EmptyState icon={ClipboardList} title="No templates yet" description="Create one, or save this project's tasks as a template to reuse them." />
+        <EmptyState icon={ClipboardList} title="No templates yet" description={projectId ? "Create one, or save this project's tasks as a template to reuse them." : 'Create one to reuse a list of tasks across projects.'} />
       )}
 
       <TemplateDialog
@@ -98,7 +105,7 @@ export function TemplatesTab({ projectId }: { projectId: string }) {
         open={editing !== null}
         onOpenChange={(o) => !o && setEditing(null)}
       />
-      <SaveProjectDialog projectId={projectId} open={savingProject} onOpenChange={setSavingProject} />
+      {projectId ? <SaveProjectDialog projectId={projectId} open={savingProject} onOpenChange={setSavingProject} /> : null}
       <ConfirmDialog
         open={Boolean(applying)}
         onOpenChange={(o) => !o && setApplying(null)}

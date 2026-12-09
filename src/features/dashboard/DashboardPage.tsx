@@ -1,8 +1,10 @@
 import { useMemo, lazy, Suspense } from 'react'
+import { WhenVisible } from '@/components/WhenVisible'
 import { Link } from 'react-router-dom'
 import { FolderKanban } from 'lucide-react'
 import { PageHeader } from '@/components/PageHeader'
 import { EmptyState } from '@/components/EmptyState'
+import { SampleProjectButton } from '@/features/projects/SampleProjectButton'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Alert } from '@/components/ui/alert'
@@ -51,11 +53,14 @@ export default function DashboardPage() {
         <EmptyState
           icon={FolderKanban}
           title="No projects yet"
-          description="Create a project and its health, milestones and tasks will show up here."
+          description="Create a project and its health, milestones and tasks show up here. A sample project lets you explore first; delete it when you're done."
           action={
-            <Button asChild>
-              <Link to="/projects">Go to Projects</Link>
-            </Button>
+            <div className="flex flex-wrap justify-center gap-2.5">
+              <Button asChild>
+                <Link to="/projects">Go to Projects</Link>
+              </Button>
+              <SampleProjectButton />
+            </div>
           }
         />
       ) : (
@@ -71,9 +76,11 @@ export default function DashboardPage() {
                 staleDays={staleDays}
                 completePhase={phases?.[phases.length - 1]}
               />
-              <Suspense fallback={<Skeleton className="h-72" aria-label="Loading charts" />}>
-                <TrackingWidgets tasks={data.tasks} />
-              </Suspense>
+              <WhenVisible placeholder={<Skeleton className="h-72" aria-label="Loading charts" />}>
+                <Suspense fallback={<Skeleton className="h-72" aria-label="Loading charts" />}>
+                  <TrackingWidgets tasks={data.tasks} />
+                </Suspense>
+              </WhenVisible>
               <RecentActivity />
             </div>
             {/* On phones, what needs attention comes first. */}

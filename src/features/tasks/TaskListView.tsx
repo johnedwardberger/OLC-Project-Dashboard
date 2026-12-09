@@ -1,10 +1,13 @@
-import { useMemo } from 'react'
+import { memo, useMemo } from 'react'
 import { Initials } from '@/components/Initials'
 import { Select } from '@/components/ui/select'
 import { formatShortDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { BlockedFlag } from '@/features/tracking/AlertFlags'
-import { personName, usePeople } from '@/features/people/usePeople'
+import { BlockedFlagView } from '@/features/tracking/AlertFlags'
+import { useBlockedLimit } from '@/features/tracking/alerts'
+import { useIncrementalList } from '@/lib/useIncrementalList'
+import { Button } from '@/components/ui/button'
+import { personName, usePeople, type Person } from '@/features/people/usePeople'
 import { useMilestones } from '@/features/projects/hooks'
 import { TASK_STATUSES, byBoardOrder, groupBy, isTaskOverdue, statusDot } from './logic'
 import { PriorityLabel } from './TaskBits'
@@ -25,6 +28,10 @@ const priorityRank = { high: 0, med: 1, low: 2 }
 export function TaskListView({ tasks, projectId, grouping, onOpen }: Props) {
   const { data: people } = usePeople()
   const { data: milestones } = useMilestones(projectId)
+  const update = useUpdateTask()
+  const blockedLimit = useBlockedLimit()
+  const persons = useMemo(() => new Map((people ?? []).map((p) => [p.id, p])), [people])
+  const mutate = update.mutate
 
   const groups = useMemo(() => {
     const sorted = [...tasks].sort((a, b) => {
@@ -35,9 +42,19 @@ export function TaskListView({ tasks, projectId, grouping, onOpen }: Props) {
     })
     switch (grouping) {
       case 'status':
-        return groupBy(sorted, (t) => t.status, TASK_STATUSES.map((s) => ({ key: s.value, label: s.label })), (k) => k)
+        return groupBy(
+          sorted,
+          (t) => t.status,
+          TASK_STATUSES.map((s) => ({ key: s.value, label: s.label })),
+          (k) => k,
+        )
       case 'assignee':
-        return groupBy(sorted, (t) => t.assignee ?? '', [], (k) => (k ? personName(people, k) : 'Unassigned'))
+        return groupBy(
+          sorted,
+          (t) => t.assignee ?? '',
+          [],
+          (k) => (k ? personName(people, k) : 'Unassigned'),
+        )
       case 'milestone':
         return groupBy(
           sorted,
@@ -61,25 +78,7 @@ export function TaskListView({ tasks, projectId, grouping, onOpen }: Props) {
             </h3>
           ) : null}
           {g.items.length ? (
-            <div className="relative overflow-x-auto rounded border border-border bg-surface">
-              <table className="w-full min-w-[720px] text-left text-sm">
-                <thead className="sr-only">
-                  <tr>
-                    <th scope="col">Done</th>
-                    <th scope="col">Task</th>
-                    <th scope="col">Status</th>
-                    <th scope="col">Priority</th>
-                    <th scope="col">Due</th>
-                    <th scope="col">Assignee</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {g.items.map((t) => (
-                    <TaskRow key={t.id} task={t} onOpen={onOpen} people={people} />
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <GroupTable items={g.items} onOpen={onOpen} persons={persons} blockedLimit={blockedLimit} onUpdate={mutate} />
           ) : (
             <p className="rounded border border-dashed border-border px-4 py-3 text-[13px] text-muted">Nothing here.</p>
           )}
@@ -89,8 +88,72 @@ export function TaskListView({ tasks, projectId, grouping, onOpen }: Props) {
   )
 }
 
-function TaskRow({ task: t, onOpen, people }: { task: Task; onOpen: (t: Task) => void; people: ReturnType<typeof usePeople>['data'] }) {
-  const update = useUpdateTask()
+type Update = ReturnType<typeof useUpdateTask>['mutate']
+
+function GroupTable({
+  items,
+  onOpen,
+  persons,
+  blockedLimit,
+  onUpdate,
+}: {
+  items: Task[]
+  onOpen: (t: Task) => void
+  persons: Map<string, Person>
+  blockedLimit: number
+  onUpdate: Update
+}) {
+  const { visible, hidden, showMore } = useIncrementalList(items, 60)
+  return (
+    <>
+      <div className="relative overflow-x-auto rounded border border-border bg-surface">
+        <table className="w-full min-w-[720px] text-left text-sm">
+          <thead className="sr-only">
+            <tr>
+              <th scope="col">Done</th>
+              <th scope="col">Task</th>
+              <th scope="col">Status</th>
+              <th scope="col">Priority</th>
+              <th scope="col">Due</th>
+              <th scope="col">Assignee</th>
+            </tr>
+          </thead>
+          <tbody>
+            {visible.map((t) => (
+              <TaskRow
+                key={t.id}
+                task={t}
+                onOpen={onOpen}
+                assignee={t.assignee ? persons.get(t.assignee) : undefined}
+                blockedLimit={blockedLimit}
+                onUpdate={onUpdate}
+              />
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {hidden > 0 ? (
+        <Button variant="ghost" size="sm" className="self-start text-navy" onClick={showMore}>
+          Show {Math.min(hidden, 120)} more of {hidden}
+        </Button>
+      ) : null}
+    </>
+  )
+}
+
+const TaskRow = memo(function TaskRow({
+  task: t,
+  onOpen,
+  assignee,
+  blockedLimit,
+  onUpdate,
+}: {
+  task: Task
+  onOpen: (t: Task) => void
+  assignee: Person | undefined
+  blockedLimit: number
+  onUpdate: Update
+}) {
   const overdue = isTaskOverdue(t)
   const done = t.status === 'done'
   return (
@@ -100,18 +163,27 @@ function TaskRow({ task: t, onOpen, people }: { task: Task; onOpen: (t: Task) =>
           type="checkbox"
           className="size-4 accent-navy"
           checked={done}
-          onChange={() => update.mutate({ id: t.id, patch: { status: done ? 'todo' : 'done' } })}
+          onChange={() => onUpdate({ id: t.id, patch: { status: done ? 'todo' : 'done' } })}
           aria-label={done ? `Reopen ${t.title}` : `Mark ${t.title} done`}
         />
       </td>
       <td className="px-3 py-2">
-        <button type="button" onClick={() => onOpen(t)} className={cn('text-left font-semibold hover:text-navy hover:underline', done ? 'text-muted line-through' : 'text-ink')}>
+        <button
+          type="button"
+          onClick={() => onOpen(t)}
+          className={cn('text-left font-semibold hover:text-navy hover:underline', done ? 'text-muted line-through' : 'text-ink')}
+        >
           {t.title}
         </button>
-        <BlockedFlag task={t} className="ml-2 align-middle" />
+        <BlockedFlagView task={t} limit={blockedLimit} className="ml-2 align-middle" />
       </td>
       <td className="w-36 px-3 py-2">
-        <Select size="sm" aria-label={`Status of ${t.title}`} value={t.status} onChange={(e) => update.mutate({ id: t.id, patch: { status: e.target.value as TaskStatus } })}>
+        <Select
+          size="sm"
+          aria-label={`Status of ${t.title}`}
+          value={t.status}
+          onChange={(e) => onUpdate({ id: t.id, patch: { status: e.target.value as TaskStatus } })}
+        >
           {TASK_STATUSES.map((s) => (
             <option key={s.value} value={s.value}>
               {s.label}
@@ -129,8 +201,8 @@ function TaskRow({ task: t, onOpen, people }: { task: Task; onOpen: (t: Task) =>
       <td className="w-40 px-3 py-2 pr-4">
         {t.assignee ? (
           <span className="flex items-center gap-2 text-[13px] text-ink">
-            <Initials person={people?.find((p) => p.id === t.assignee)} />
-            <span aria-hidden="true">{personName(people, t.assignee)}</span>
+            <Initials person={assignee} />
+            <span aria-hidden="true">{assignee ? assignee.display_name || assignee.email : 'Former user'}</span>
           </span>
         ) : (
           <span className="text-[13px] text-muted">Unassigned</span>
@@ -138,4 +210,4 @@ function TaskRow({ task: t, onOpen, people }: { task: Task; onOpen: (t: Task) =>
       </td>
     </tr>
   )
-}
+})

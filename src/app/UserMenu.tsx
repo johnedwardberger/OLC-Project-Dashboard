@@ -22,18 +22,16 @@ export function UserMenu() {
     <DropdownMenu>
       <DropdownMenuTrigger
         className="flex size-10 items-center justify-center rounded-full border border-border bg-surface text-[13px] font-semibold text-navy hover:bg-page"
-        aria-label={`Account menu for ${profile.display_name || profile.email}`}
       >
-        {initials}
+        <span aria-hidden="true">{initials}</span>
+        <span className="sr-only">Account menu for {profile.display_name || profile.email}</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuLabel>
           <div className="flex items-center gap-2 text-sm font-semibold text-ink">
             {profile.display_name || profile.email}
             {isAdmin(profile) ? (
-              <span className="rounded-sm border border-brass/50 px-1.5 text-[10px] font-semibold tracking-[.08em] text-navy uppercase">
-                Admin
-              </span>
+              <span className="rounded-sm border border-brass/50 px-1.5 text-[10px] font-semibold tracking-[.08em] text-navy uppercase">Admin</span>
             ) : null}
           </div>
           <div className="text-[13px] font-normal text-muted">{profile.email}</div>

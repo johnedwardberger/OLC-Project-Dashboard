@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { Download, Upload } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -15,6 +15,7 @@ import { FormField } from '@/components/ui/form-field'
 import { Alert } from '@/components/ui/alert'
 import { useAuth } from '@/features/auth/auth-context'
 import { NewPasswordForm } from '@/features/auth/NewPasswordForm'
+import { AdminSettings } from './AdminSettings'
 import { useProjects } from '@/features/projects/hooks'
 import { useTasks } from '@/features/tasks/hooks'
 import { usePeople } from '@/features/people/usePeople'
@@ -28,6 +29,10 @@ type ProfileValues = z.infer<typeof profileSchema>
 
 export default function SettingsPage() {
   const location = useLocation()
+  const [params, setParams] = useSearchParams()
+  const { profile } = useAuth()
+  const admin = isAdmin(profile)
+  const tab = admin && params.get('tab') === 'workspace' ? 'workspace' : 'account'
   const passwordRef = useRef<HTMLElement>(null)
   const focus = (location.state as { focus?: string } | null)?.focus
 
@@ -38,20 +43,71 @@ export default function SettingsPage() {
     }
   }, [focus])
 
+  const tabs = [
+    { id: 'account', label: 'Your account' },
+    { id: 'workspace', label: 'Workspace' },
+  ] as const
+
   return (
     <>
       <PageHeader title="Settings" />
-      <div className="flex max-w-xl flex-col gap-6">
-        <ProfileSection />
-        <section ref={passwordRef} aria-labelledby="password-heading" className="rounded border border-border bg-surface p-6">
-          <h2 id="password-heading" className="mb-1 font-serif text-lg font-bold">
-            Change password
-          </h2>
-          <p className="mb-5 text-sm text-muted">You stay signed in after changing it.</p>
-          <NewPasswordForm submitLabel="Change password" onDone={() => void toast.success('Your password has been changed.')} />
-        </section>
-        <ImportExportSection />
-      </div>
+      {admin ? (
+        <div role="tablist" aria-label="Settings sections" className="mb-6 flex gap-1 border-b border-border">
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              id={`tab-${t.id}`}
+              aria-selected={tab === t.id}
+              aria-controls={`panel-${t.id}`}
+              tabIndex={tab === t.id ? 0 : -1}
+              onClick={() =>
+                setParams(t.id === 'workspace' ? { tab: 'workspace' } : {}, {
+                  replace: true,
+                })
+              }
+              onKeyDown={(e) => {
+                if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+                const next = t.id === 'account' ? 'workspace' : 'account'
+                setParams(next === 'workspace' ? { tab: 'workspace' } : {}, {
+                  replace: true,
+                })
+                document.getElementById(`tab-${next}`)?.focus()
+              }}
+              className={
+                tab === t.id
+                  ? '-mb-px border-b-2 border-brass px-3 pb-2.5 text-sm font-semibold text-ink'
+                  : '-mb-px border-b-2 border-transparent px-3 pb-2.5 text-sm text-muted hover:text-ink'
+              }
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {tab === 'workspace' ? (
+        <div role="tabpanel" id="panel-workspace" aria-labelledby="tab-workspace" className="max-w-3xl">
+          <AdminSettings />
+        </div>
+      ) : (
+        <div
+          role={admin ? 'tabpanel' : undefined}
+          id="panel-account"
+          aria-labelledby={admin ? 'tab-account' : undefined}
+          className="flex max-w-xl flex-col gap-6"
+        >
+          <ProfileSection />
+          <section ref={passwordRef} aria-labelledby="password-heading" className="rounded border border-border bg-surface p-6">
+            <h2 id="password-heading" className="mb-1 font-serif text-lg font-bold">
+              Change password
+            </h2>
+            <p className="mb-5 text-sm text-muted">You stay signed in after changing it.</p>
+            <NewPasswordForm submitLabel="Change password" onDone={() => void toast.success('Your password has been changed.')} />
+          </section>
+          <ImportExportSection />
+        </div>
+      )}
     </>
   )
 }
@@ -69,7 +125,10 @@ function ProfileSection() {
     setError(null)
     const { error: err } = await supabase
       .from('profiles')
-      .update({ display_name, avatar_initials: initialsFor(display_name, profile.email) })
+      .update({
+        display_name,
+        avatar_initials: initialsFor(display_name, profile.email),
+      })
       .eq('id', profile.id)
     if (err) {
       setError(err.message)
@@ -116,8 +175,7 @@ function ImportExportSection() {
         Import and export
       </h2>
       <p className="mb-5 text-sm text-muted">
-        Bring in projects or tasks from Excel or CSV, or download everything as CSV files that open in Excel. Exports include archived
-        projects.
+        Bring in projects or tasks from Excel or CSV, or download everything as CSV files that open in Excel. Exports include archived projects.
       </p>
       <div className="flex flex-wrap gap-2.5">
         <Button variant="secondary" asChild>

@@ -34,7 +34,8 @@ export function useRealtimeSync(userId: string | undefined) {
     const pending = new Set<string>()
     let timer: ReturnType<typeof setTimeout> | undefined
     const flush = () => {
-      for (const k of pending) void qc.invalidateQueries({ queryKey: JSON.parse(k) as string[] })
+      // cancelRefetch: false lets a fetch that is already running finish instead of starting it over.
+      for (const k of pending) void qc.invalidateQueries({ queryKey: JSON.parse(k) as string[] }, { cancelRefetch: false })
       pending.clear()
     }
     let channel = supabase.channel(`workspace-${userId}`)

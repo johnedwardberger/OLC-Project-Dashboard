@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react'
+import { memo, useDeferredValue, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowDown, ArrowUp, Download, FolderKanban, Plus, Search, Upload } from 'lucide-react'
 import { toast } from 'sonner'
 import { PageHeader } from '@/components/PageHeader'
 import { EmptyState } from '@/components/EmptyState'
+import { SampleProjectButton } from './SampleProjectButton'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
@@ -14,16 +15,7 @@ import { cn } from '@/lib/utils'
 import { personName, usePeople } from '@/features/people/usePeople'
 import { phaseOptions, useAppSettings } from '@/features/settings/useAppSettings'
 import { useProjects, useUpdateProject } from './hooks'
-import {
-  activeFilterCount,
-  allTags,
-  emptyFilters,
-  filterProjects,
-  sortProjects,
-  type ProjectFilters,
-  type Sort,
-  type SortKey,
-} from './list-logic'
+import { activeFilterCount, allTags, emptyFilters, filterProjects, sortProjects, type ProjectFilters, type Sort, type SortKey } from './list-logic'
 import { ProjectFormDialog } from './ProjectFormDialog'
 import { downloadCsv } from '@/lib/csv'
 import { exportFileName, projectsCsv } from '@/features/export/csvExports'
@@ -52,18 +44,18 @@ export default function ProjectsPage() {
 
   const phases = useMemo(() => phaseOptions(settings, ...(projects ?? []).map((p) => p.phase)), [settings, projects])
   const tags = useMemo(() => allTags(projects ?? []), [projects])
+  const deferredFilters = useDeferredValue(filters)
   const rows = useMemo(
     () =>
-      sortProjects(filterProjects(projects ?? [], filters), sort, {
+      sortProjects(filterProjects(projects ?? [], deferredFilters), sort, {
         phaseOrder: phases,
         leadName: (id) => personName(people, id, ''),
       }),
-    [projects, filters, sort, phases, people],
+    [projects, deferredFilters, sort, phases, people],
   )
   const set = <K extends keyof ProjectFilters>(k: K, v: ProjectFilters[K]) => setFilters((f) => ({ ...f, [k]: v }))
   const filterCount = activeFilterCount(filters)
-  const toggleSort = (key: SortKey) =>
-    setSort((s) => (s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'asc' }))
+  const toggleSort = (key: SortKey) => setSort((s) => (s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'asc' }))
 
   const hasAny = (projects?.length ?? 0) > 0
 
@@ -110,8 +102,13 @@ export default function ProjectsPage() {
         <EmptyState
           icon={FolderKanban}
           title="No projects yet"
-          description="Create your first project to track its phase, health, milestones and updates."
-          action={<Button onClick={() => setCreating(true)}>New project</Button>}
+          description="Create your first project to track its phase, health, milestones and updates, or explore a sample project first."
+          action={
+            <div className="flex flex-wrap justify-center gap-2.5">
+              <Button onClick={() => setCreating(true)}>New project</Button>
+              <SampleProjectButton />
+            </div>
+          }
         />
       ) : hasAny ? (
         <div className="flex flex-col gap-4">
@@ -159,12 +156,7 @@ export default function ProjectsPage() {
               </FilterSelect>
             ) : null}
             <label className="flex h-9 items-center gap-2 px-1 text-[13px] text-ink">
-              <input
-                type="checkbox"
-                className="size-4 accent-navy"
-                checked={filters.showArchived}
-                onChange={(e) => set('showArchived', e.target.checked)}
-              />
+              <input type="checkbox" className="size-4 accent-navy" checked={filters.showArchived} onChange={(e) => set('showArchived', e.target.checked)} />
               Show archived
             </label>
             {filterCount ? (
@@ -231,17 +223,7 @@ export default function ProjectsPage() {
   )
 }
 
-function FilterSelect({
-  label,
-  value,
-  onChange,
-  children,
-}: {
-  label: string
-  value: string
-  onChange: (v: string) => void
-  children: React.ReactNode
-}) {
+function FilterSelect({ label, value, onChange, children }: { label: string; value: string; onChange: (v: string) => void; children: React.ReactNode }) {
   return (
     <Select
       aria-label={`Filter by ${label.toLowerCase()}`}
@@ -256,7 +238,8 @@ function FilterSelect({
   )
 }
 
-function ProjectRow({ project: p, phases, stale }: { project: Project; phases: string[]; stale: boolean }) {
+// Memoised: filtering or sorting re-renders only rows whose data changed.
+const ProjectRow = memo(function ProjectRow({ project: p, phases, stale }: { project: Project; phases: string[]; stale: boolean }) {
   const { data: people } = usePeople()
   const update = useUpdateProject()
   const save = (patch: ProjectPatch) => update.mutate({ id: p.id, patch })
@@ -304,13 +287,7 @@ function ProjectRow({ project: p, phases, stale }: { project: Project; phases: s
         </Select>
       </td>
       <td className={cell}>
-        <Select
-          size="sm"
-          aria-label={`Lead for ${p.name}`}
-          value={p.lead ?? ''}
-          onChange={(e) => save({ lead: e.target.value || null })}
-          className="min-w-32"
-        >
+        <Select size="sm" aria-label={`Lead for ${p.name}`} value={p.lead ?? ''} onChange={(e) => save({ lead: e.target.value || null })} className="min-w-32">
           <option value="">No lead</option>
           {p.lead && people && !people.some((x) => x.id === p.lead) ? <option value={p.lead}>Former user</option> : null}
           {leadChoices.map((x) => (
@@ -337,7 +314,7 @@ function ProjectRow({ project: p, phases, stale }: { project: Project; phases: s
       </td>
     </tr>
   )
-}
+})
 
 function DateCell({ label, value, onChange }: { label: string; value: string | null; onChange: (v: string) => void }) {
   return (

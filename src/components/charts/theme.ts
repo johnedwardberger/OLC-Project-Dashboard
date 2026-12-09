@@ -10,3 +10,9 @@ export const GRID = '#ece9e2'
 export const AXIS_TEXT = '#5a5f69'
 
 export type Fmt = (n: number) => string
+
+/**
+ * A fixed tick interval so Recharts shows about `maxTicks` labels without measuring each label
+ * in the DOM (its automatic spacing does, which is slow on pages with several charts).
+ */
+export const tickInterval = (points: number, maxTicks = 6) => Math.max(0, Math.ceil(points / maxTicks) - 1)

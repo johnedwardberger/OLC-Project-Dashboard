@@ -2,23 +2,24 @@ import { lazy } from 'react'
 import { createHashRouter, Navigate } from 'react-router-dom'
 import { AppShell } from './AppShell'
 import { RedirectIfSignedIn, RequireAdmin, RequireAuth } from './guards'
+import { loaders } from './routeLoaders'
 
 const SignInPage = lazy(() => import('@/features/auth/SignInPage'))
 const ForgotPasswordPage = lazy(() => import('@/features/auth/ForgotPasswordPage'))
 const SetPasswordPage = lazy(() => import('@/features/auth/SetPasswordPage'))
 const DeactivatedPage = lazy(() => import('@/features/auth/DeactivatedPage'))
-const DashboardPage = lazy(() => import('@/features/dashboard/DashboardPage'))
-const ReportsPage = lazy(() => import('@/features/reports/ReportsPage'))
+const DashboardPage = lazy(loaders.dashboard)
+const ReportsPage = lazy(loaders.reports)
 const ImportPage = lazy(() => import('@/features/import/ImportPage'))
-const SettingsPage = lazy(() => import('@/features/settings/SettingsPage'))
+const SettingsPage = lazy(loaders.settings)
 const NotFoundPage = lazy(() => import('./NotFoundPage'))
-const AdminPage = lazy(() => import('@/features/admin/AdminPage'))
-const ProjectsPage = lazy(() => import('@/features/projects/ProjectsPage'))
+const AdminPage = lazy(loaders.admin)
+const ProjectsPage = lazy(loaders.projects)
 const MetricsPage = lazy(() => import('@/features/metrics/MetricsPanel'))
-const KanbanPage = lazy(() => import('@/features/kanban/KanbanPage'))
-const TimelinePage = lazy(() => import('@/features/timeline/TimelinePage'))
-const CalendarPage = lazy(() => import('@/features/calendar/CalendarPage'))
-const ProjectPage = lazy(() => import('@/features/projects/ProjectPage'))
+const KanbanPage = lazy(loaders.kanban)
+const TimelinePage = lazy(loaders.timeline)
+const CalendarPage = lazy(loaders.calendar)
+const ProjectPage = lazy(loaders.project)
 
 export function buildRouter(initialRoute?: string, linkError?: string) {
   const router = createHashRouter([

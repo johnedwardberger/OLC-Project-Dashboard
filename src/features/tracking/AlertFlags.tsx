@@ -19,6 +19,12 @@ export function StaleFlag({ days, className }: { days?: number; className?: stri
 /** Shown on a task that has been Blocked for longer than the limit in Settings. */
 export function BlockedFlag({ task, className }: { task: Pick<Task, 'status' | 'status_changed_at'>; className?: string }) {
   const limit = useBlockedLimit()
+  return <BlockedFlagView task={task} limit={limit} className={className} />
+}
+
+/** The same flag with the limit passed in, for long lists that read the setting once. */
+export function BlockedFlagView({ task, limit, className }: { task: Pick<Task, 'status' | 'status_changed_at'>; limit: number; className?: string }) {
+  if (task.status !== 'blocked') return null
   const days = blockedDays(task)
   if (days === null || days < limit) return null
   return (

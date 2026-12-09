@@ -8,6 +8,30 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   base: '/OLC-Project-Dashboard/',
   plugins: [react(), tailwindcss()],
+  build: {
+    rolldownOptions: {
+      output: {
+        // Libraries that change rarely get their own long-cached files, and the many tiny library
+        // pieces (one per icon, small helpers) are merged so a page needs fewer requests.
+        codeSplitting: {
+          groups: [
+            { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler|react-router)[\\/]/, priority: 40 },
+            { name: 'supabase', test: /node_modules[\\/]@supabase[\\/]/, priority: 30 },
+            { name: 'query', test: /node_modules[\\/]@tanstack[\\/]/, priority: 30 },
+            { name: 'icons', test: /node_modules[\\/]lucide-react[\\/]/, priority: 30 },
+            { name: 'ui', test: /node_modules[\\/](radix-ui|@radix-ui|@floating-ui|sonner)[\\/]/, priority: 20 },
+            // The app's own small building blocks (buttons, dialogs, form fields), used on most pages.
+            {
+              name: 'kit',
+              test: /[\\/]src[\\/](components[\\/](ui[\\/]|ConfirmDialog|DropZone|EmptyState|PageHeader|HealthBadge|HealthStrip|Initials)|lib[\\/](utils|csv))/,
+              priority: 15,
+            },
+            { name: 'dates', test: /node_modules[\\/]date-fns[\\/]/, priority: 20 },
+          ],
+        },
+      },
+    },
+  },
   resolve: {
     alias: { '@': path.resolve(import.meta.dirname, 'src') },
   },

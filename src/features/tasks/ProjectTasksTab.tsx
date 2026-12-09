@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useDeferredValue, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { CheckSquare, Columns3, Download, List, Plus, Upload } from 'lucide-react'
 import { toast } from 'sonner'
@@ -33,7 +33,23 @@ export function ProjectTasksTab({ projectId }: { projectId: string }) {
   const [editing, setEditing] = useState<Task | null>(null)
   const [creating, setCreating] = useState(false)
 
-  const shown = useMemo(() => filterTasks(tasks ?? [], filters), [tasks, filters])
+  const deferredFilters = useDeferredValue(filters)
+  const shown = useMemo(() => filterTasks(tasks ?? [], deferredFilters), [tasks, deferredFilters])
+  // A task can be linked directly with ?task=<id> (from search or a shared link).
+  const linkedId = params.get('task')
+  const current = editing ?? (linkedId ? (tasks?.find((t) => t.id === linkedId) ?? null) : null)
+  const closeTask = () => {
+    setEditing(null)
+    if (linkedId)
+      setParams(
+        (p) => {
+          const next = new URLSearchParams(p)
+          next.delete('task')
+          return next
+        },
+        { replace: true },
+      )
+  }
   const setView = (v: 'list' | 'board') => setParams(v === 'board' ? { view: 'board' } : {}, { replace: true })
 
   return (
@@ -54,7 +70,10 @@ export function ProjectTasksTab({ projectId }: { projectId: string }) {
               type="button"
               aria-pressed={view === v}
               onClick={() => setView(v)}
-              className={cn('inline-flex h-8 items-center gap-1.5 rounded-sm px-3 text-[13px] font-semibold', view === v ? 'bg-navy text-white' : 'text-muted hover:text-ink')}
+              className={cn(
+                'inline-flex h-8 items-center gap-1.5 rounded-sm px-3 text-[13px] font-semibold',
+                view === v ? 'bg-navy text-white' : 'text-muted hover:text-ink',
+              )}
             >
               <Icon aria-hidden="true" strokeWidth={1.5} className="size-4" /> {label}
             </button>
@@ -88,7 +107,14 @@ export function ProjectTasksTab({ projectId }: { projectId: string }) {
       {tasks?.length ? (
         <TaskFiltersBar filters={filters} onChange={setFilters}>
           {view === 'list' ? (
-            <Select size="sm" aria-label="Group tasks by" value={grouping} onChange={(e) => setGrouping(e.target.value as ListGrouping)} className="h-9 min-w-40" wrapperClassName="w-[calc(50%-5px)] sm:w-auto">
+            <Select
+              size="sm"
+              aria-label="Group tasks by"
+              value={grouping}
+              onChange={(e) => setGrouping(e.target.value as ListGrouping)}
+              className="h-9 min-w-40"
+              wrapperClassName="w-[calc(50%-5px)] sm:w-auto"
+            >
               <option value="status">Group by status</option>
               <option value="assignee">Group by assignee</option>
               <option value="milestone">Group by milestone</option>
@@ -124,14 +150,25 @@ export function ProjectTasksTab({ projectId }: { projectId: string }) {
           onOpen={setEditing}
           onMove={(task, to, order) => {
             if (!isStatus(to)) return
-            update.mutate({ id: task.id, patch: { status: to, sort_order: order } })
-            if (to !== task.status) toast.success(`Moved to ${statusLabel(to)}.`)
+            update.mutate({
+              id: task.id,
+              patch: { status: to, sort_order: order },
+            })
+            if (to !== task.status)
+              toast.success(`Moved to ${statusLabel(to)}.`, {
+                action: { label: 'Undo', onClick: () => update.mutate({ id: task.id, patch: { status: task.status, sort_order: task.sort_order } }) },
+              })
           }}
           onAdd={async (column, title, pid) => {
             if (!isStatus(column)) return
             const col = (tasks ?? []).filter((t) => t.status === column).sort((a, b) => a.sort_order - b.sort_order)
             try {
-              await create.mutateAsync({ project_id: pid, title, status: column, sort_order: orderAt(col, col.length) })
+              await create.mutateAsync({
+                project_id: pid,
+                title,
+                status: column,
+                sort_order: orderAt(col, col.length),
+              })
             } catch (e) {
               toast.error(e instanceof Error ? e.message : 'Could not add the task.')
             }
@@ -140,7 +177,7 @@ export function ProjectTasksTab({ projectId }: { projectId: string }) {
       )}
 
       <TaskDialog open={creating} onOpenChange={setCreating} defaults={{ project_id: projectId }} fixedProject />
-      <TaskDialog open={Boolean(editing)} onOpenChange={(o) => (!o ? setEditing(null) : undefined)} task={editing} fixedProject />
+      <TaskDialog open={Boolean(current)} onOpenChange={(o) => (!o ? closeTask() : undefined)} task={current} fixedProject />
     </section>
   )
 }

@@ -31,3 +31,4 @@ supabase/.temp
 supabase/.branches
 playwright-report
 test-results
+.e2e-dist

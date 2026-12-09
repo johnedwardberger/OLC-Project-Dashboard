@@ -4,6 +4,7 @@ import { useAuth } from '@/features/auth/auth-context'
 import { isAdmin } from '@/lib/permissions'
 import { cn } from '@/lib/utils'
 import { mainNav, secondaryNav, type NavItem } from './nav'
+import { prefetchRoute } from './routeLoaders'
 
 interface SidebarProps {
   onNavigate?: () => void
@@ -24,6 +25,8 @@ export function Sidebar({ onNavigate, attentionCount = 0 }: SidebarProps) {
           to={item.to}
           end={item.to === '/'}
           onClick={onNavigate}
+          onMouseEnter={() => prefetchRoute(item.to)}
+          onFocus={() => prefetchRoute(item.to)}
           className={({ isActive }) =>
             cn(
               'flex items-center gap-2.5 rounded px-3 py-2.5 text-sm font-medium text-sidebar-text transition-colors hover:bg-navy-hover hover:text-white',

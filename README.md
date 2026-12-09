@@ -252,6 +252,38 @@ Turning a tool off hides its tab but keeps its data.
 
 ---
 
+## Getting around faster
+
+- **Search and commands:** press **Ctrl K** (**⌘K** on a Mac) or `/`, or click the search box at
+  the top. Type to find projects, tasks, notes and contacts, or an action such as "New project",
+  "Post status update" or "Log metric value". Arrow keys move, Enter opens.
+- **+ New** (top bar): new task, project, status update or metric value from any page.
+- **Keyboard shortcuts:** press `?` for the full list. The main ones: `N` new task, `g` then
+  `d` / `p` / `k` / `t` / `c` / `r` / `s` to go to Dashboard, Projects, Kanban, Timeline, Calendar,
+  Reports or Settings. Shortcuts are off while you're typing in a field.
+- **Undo:** moving a card on the Kanban board shows an Undo button for a few seconds.
+- **Sample project:** with no projects yet, the Dashboard and Projects pages offer **Create a sample
+  project** ("Sample: Website refresh", tagged `sample`) with milestones, tasks, risks and an update
+  to explore. Delete it with the project's **⋯** menu › Delete project when you're done.
+
+## Workspace settings (admin)
+
+Settings › **Workspace** (only the admin sees this tab):
+
+| Setting | What it does |
+| --- | --- |
+| Workspace name | Shown at the top of printed reports |
+| Stale after (days) | A project with no status update for this long is flagged |
+| Blocked alert after (days) | A task Blocked for this long is flagged |
+| Currency | Three-letter code (USD, EUR, GBP...) used by the Budget tool |
+| Largest upload (MB) | Per-file limit for Files, 1 to 50 |
+| Phases | The stages projects move through, in order (2 to 12). The last one counts as finished. Renaming a phase moves its projects with it; a phase still in use can't be removed until its projects are moved. |
+| Tags | Rename a tag on every project at once, merge two tags by giving one the other's name, or remove it |
+| Checklist templates | Saved task lists anyone can add to a project from its Checklists tab |
+| Contacts directory | Shared contacts any project can add; edits show on every project that uses them |
+
+---
+
 ## Recovering the admin role
 
 If the admin's account is lost, run this one line in the Supabase **SQL Editor**, using the
@@ -287,8 +319,24 @@ npm run dev                  # opens http://localhost:5173/OLC-Project-Dashboard
 | `npm run check:bundle` | Fails if a secret key ended up in `dist/` |
 | `npm run test:db` | Database security tests against a throwaway Postgres 16 (set `PGHOST`, `PGPORT`, `PGUSER`) |
 | `deno check supabase/functions/*/index.ts` | Type check the Edge Functions |
+| `npm run e2e` | End-to-end tests in a real browser, desktop and phone sizes, against a fake Supabase (no database needed). First time: `npx playwright install chromium` |
 
-All of these run on every pull request.
+All of these except `npm run e2e` run on every pull request.
+
+### Performance
+
+The app is built to stay quick on ordinary laptops and phones:
+
+- Each page's code loads only when it's opened, and the other main pages are fetched quietly in
+  the background once the first one is ready (skipped when the browser asks to save data).
+  Hovering a sidebar link starts loading that page early.
+- Libraries that rarely change (React, Supabase, UI parts, icons, dates) are in their own files, so
+  after a deploy the browser usually only downloads the app's own code again.
+- Charts further down a page load when you scroll near them, and chart axes use fixed label
+  spacing instead of measuring every label.
+- Long task lists and Kanban columns draw the first rows and add more with **Show more**; filters
+  and search update without blocking typing.
+- Data is cached for two minutes and kept fresh by live updates from Supabase.
 
 ### Project layout
 
@@ -301,6 +349,7 @@ src/styles/         tokens.css: every color and font in one place
 supabase/           migrations, Edge Functions, seed_admin.sql
 tests/unit/         Vitest tests
 tests/db/           SQL security tests
+tests/e2e/          Playwright end-to-end tests
 ```
 
 ### Deploying

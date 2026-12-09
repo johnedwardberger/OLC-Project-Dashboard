@@ -80,13 +80,17 @@
     @apply list-none pl-0;
   }
   .note-content ul[data-type='taskList'] li {
-    @apply flex items-start gap-2;
+    @apply flex items-start gap-3;
   }
   .note-content ul[data-type='taskList'] li > label {
-    @apply mt-[0.3em] shrink-0;
+    @apply mt-[0.15em] shrink-0;
   }
+  /* 20px boxes with room around them, so they're easy to tap. */
   .note-content ul[data-type='taskList'] li > label input {
-    @apply size-4 accent-navy;
+    @apply size-5 accent-navy;
+  }
+  .note-content ul[data-type='taskList'] li + li {
+    margin-top: 0.5em;
   }
   .note-content ul[data-type='taskList'] li > div {
     @apply min-w-0 flex-1;
