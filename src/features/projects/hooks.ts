@@ -152,3 +152,12 @@ export function useMilestoneActions(projectId: string) {
     remove: useMutation({ mutationFn: (id: string) => projectsApi.deleteMilestone(id), ...done }),
   }
 }
+
+/** Move any milestone (Timeline, Calendar) and record the reason. */
+export function useMoveMilestone() {
+  const refresh = useRefreshProject()
+  return useMutation({
+    mutationFn: ({ id, date, reason }: { id: string; date: string; reason: string }) => projectsApi.moveMilestone(id, date, reason),
+    onSettled: () => refresh(),
+  })
+}
