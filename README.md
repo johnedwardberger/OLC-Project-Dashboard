@@ -117,8 +117,9 @@ SMTP Settings**.
   archived** to see archived projects.
 - **Sectors** nest projects under a mission theme (for example *International Partnerships*).
   Set a project's sector in **New project** or **Edit**; type a new name to start a sector. The
-  list is grouped by sector: click a sector's heading to collapse or expand it (the page remembers
-  this in your browser), or click a sector chip above the table to show only that sector. Untick
+  list is grouped by sector, and sectors start closed: click a sector's heading to open or close it
+  (the page remembers which ones you opened, in your browser), or click a sector chip above the
+  table to show only that sector, already open. Untick
   **Group by sector** for one flat list. Every sector move is in the project's **Activity**.
 - **Import from Excel** understands a sheet laid out like *Main Mission Theme | Initiative*: a row
   that holds only a theme becomes the sector for the initiatives below it, until the next theme.
