@@ -252,6 +252,56 @@ Turning a tool off hides its tab but keeps its data.
 
 ---
 
+## Outlook contacts and meetings (optional)
+
+Once IT has set it up (steps below), two buttons appear:
+
+- **Fill in from Outlook**, in the "Add a contact" form (a project's Contacts tab, and the contacts
+  directory in Settings): search people you work with and the company directory by name or email,
+  and their name, title, organization, email and phone fill in. Check them and save.
+- **Import from Outlook**, on a project's Meetings tab: pick a meeting from your Outlook calendar (two
+  weeks back to a month ahead) and it becomes meeting notes with the title, date and attendees.
+
+The first time, a Microsoft sign-in window opens; sign in with your work account. The dashboard
+only reads (it never changes your mailbox or calendar), and it reads directly from Microsoft in
+your browser: nothing from Outlook is stored unless you save it as a contact or meeting. Each person
+signs in with their own work account, so they only see their own calendar and what the directory
+already shows them. If your browser blocks the window, allow pop-ups for the site.
+
+### Outlook setup (for an IT admin, about 10 minutes)
+
+You need a Microsoft Entra role that can register apps (Application Developer or higher), and,
+for step 5, one that can grant consent (Cloud Application Administrator, Application
+Administrator or Global Administrator).
+
+1. Go to the [Microsoft Entra admin center](https://entra.microsoft.com) › **Entra ID** › **App
+   registrations** › **New registration**.
+2. **Name:** `OLC Project Dashboard`. **Supported account types:** *Accounts in this
+   organizational directory only (single tenant)*.
+3. **Redirect URI:** choose **Single-page application (SPA)** and enter exactly
+   `https://johnedwardberger.github.io/OLC-Project-Dashboard/auth-redirect.html`
+   (if the site moves to its own domain, add that address too). Click **Register**.
+4. Open **API permissions** › **Add a permission** › **Microsoft Graph** › **Delegated
+   permissions**, and add these read-only permissions (User.Read is already there):
+   - `People.Read`: people the user works with
+   - `User.ReadBasic.All`: names and emails in the company directory
+   - `Calendars.Read`: the user's own calendar
+5. Click **Grant admin consent for (your organization)** and confirm. These permissions don't
+   normally need an admin, but many organizations require one anyway, and granting it once saves
+   every user a consent prompt.
+6. Don't create a client secret: the app signs users in from the browser and has no secret.
+7. On the app's **Overview**, copy the **Application (client) ID** and the **Directory (tenant) ID**.
+
+Then the dashboard owner, in GitHub:
+
+8. In the repo, go to **Settings › Secrets and variables › Actions › Variables** (the Variables
+   tab, not Secrets) › **New repository variable**, and add `VITE_ENTRA_CLIENT_ID` (the
+   client ID) and `VITE_ENTRA_TENANT_ID` (the tenant ID). These ids are not secret.
+9. Go to **Actions › Deploy app to GitHub Pages › Run workflow**. When it's green, hard refresh
+   the site; the Outlook buttons appear.
+
+To turn it off, delete the two variables and run the deploy again, or disable the app in Entra.
+
 ## Getting around faster
 
 - **Search and commands:** press **Ctrl K** (**⌘K** on a Mac) or `/`, or click the search box at

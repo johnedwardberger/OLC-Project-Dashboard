@@ -10,6 +10,11 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   build: {
     rolldownOptions: {
+      // auth-redirect.html is the tiny page Microsoft sign-in returns to (Outlook features).
+      input: {
+        main: path.resolve(import.meta.dirname, 'index.html'),
+        'auth-redirect': path.resolve(import.meta.dirname, 'auth-redirect.html'),
+      },
       output: {
         // Libraries that change rarely get their own long-cached files, and the many tiny library
         // pieces (one per icon, small helpers) are merged so a page needs fewer requests.
