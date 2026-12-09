@@ -2,13 +2,14 @@ import { lazy } from 'react'
 import { createHashRouter, Navigate } from 'react-router-dom'
 import { AppShell } from './AppShell'
 import { RedirectIfSignedIn, RequireAdmin, RequireAuth } from './guards'
-import * as Pending from './pages'
 
 const SignInPage = lazy(() => import('@/features/auth/SignInPage'))
 const ForgotPasswordPage = lazy(() => import('@/features/auth/ForgotPasswordPage'))
 const SetPasswordPage = lazy(() => import('@/features/auth/SetPasswordPage'))
 const DeactivatedPage = lazy(() => import('@/features/auth/DeactivatedPage'))
 const DashboardPage = lazy(() => import('@/features/dashboard/DashboardPage'))
+const ReportsPage = lazy(() => import('@/features/reports/ReportsPage'))
+const ImportPage = lazy(() => import('@/features/import/ImportPage'))
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage'))
 const NotFoundPage = lazy(() => import('./NotFoundPage'))
 const AdminPage = lazy(() => import('@/features/admin/AdminPage'))
@@ -46,7 +47,8 @@ export function buildRouter(initialRoute?: string, linkError?: string) {
             { path: '/timeline', element: <TimelinePage />, handle: { title: 'Timeline' } },
             { path: '/calendar', element: <CalendarPage />, handle: { title: 'Calendar' } },
             { path: '/metrics', element: <MetricsPage />, handle: { title: 'Metrics' } },
-            { path: '/reports', element: <Pending.ReportsPage />, handle: { title: 'Reports' } },
+            { path: '/reports', element: <ReportsPage />, handle: { title: 'Reports' } },
+            { path: '/import', element: <ImportPage />, handle: { title: 'Import' } },
             { path: '/settings', element: <SettingsPage />, handle: { title: 'Settings' } },
             {
               element: <RequireAdmin />,

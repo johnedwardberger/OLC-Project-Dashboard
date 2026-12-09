@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Columns3, Plus } from 'lucide-react'
+import { Columns3, Download, Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { PageHeader } from '@/components/PageHeader'
 import { EmptyState } from '@/components/EmptyState'
@@ -10,6 +10,9 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Alert } from '@/components/ui/alert'
 import { phaseOptions, useAppSettings } from '@/features/settings/useAppSettings'
 import { useProjects } from '@/features/projects/hooks'
+import { usePeople } from '@/features/people/usePeople'
+import { downloadCsv } from '@/lib/csv'
+import { exportFileName, tasksCsv } from '@/features/export/csvExports'
 import { useCreateTask, useTasks, useUpdateTask } from '@/features/tasks/hooks'
 import { emptyTaskFilters, filterTasks, orderAt, statusLabel, type TaskFilters } from '@/features/tasks/logic'
 import { TaskFiltersBar } from '@/features/tasks/TaskFiltersBar'
@@ -22,6 +25,7 @@ export default function KanbanPage() {
   const { data: tasks, isLoading, error } = useTasks(null)
   const { data: projects, isLoading: loadingProjects } = useProjects()
   const { data: settings } = useAppSettings()
+  const { data: people } = usePeople()
   const update = useUpdateTask()
   const create = useCreateTask()
   const [filters, setFilters] = useState<TaskFilters>(emptyTaskFilters)
@@ -44,9 +48,21 @@ export default function KanbanPage() {
         subtitle={groupByPhase ? 'Tasks grouped by their project’s phase. Switch to status to drag cards.' : 'Drag cards between columns to change their status.'}
         actions={
           liveProjects.length ? (
-            <Button onClick={() => setCreating(true)}>
-              <Plus aria-hidden="true" strokeWidth={1.5} /> New task
-            </Button>
+            <>
+              <Button
+                variant="secondary"
+                disabled={!shown.length}
+                onClick={() => {
+                  downloadCsv(exportFileName('tasks'), tasksCsv(shown, liveProjects, people))
+                  toast.success(`Exported ${shown.length} ${shown.length === 1 ? 'task' : 'tasks'}.`)
+                }}
+              >
+                <Download aria-hidden="true" strokeWidth={1.5} /> Export CSV
+              </Button>
+              <Button onClick={() => setCreating(true)}>
+                <Plus aria-hidden="true" strokeWidth={1.5} /> New task
+              </Button>
+            </>
           ) : null
         }
       />

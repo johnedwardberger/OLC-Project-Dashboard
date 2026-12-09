@@ -225,6 +225,31 @@ Turning a tool off hides its tab but keeps its data.
   default) gets a **Stale** flag on the Projects list and its page. A task Blocked for longer than
   the Settings limit (7 days by default) gets a **Blocked Nd** flag on the board and the list.
 
+## Reports, import and export
+
+- **Weekly status report** (Reports in the sidebar): pick a date range (the last 7 days by
+  default). For each active project it shows health and its 12-week history, the latest update,
+  milestones completed in the range, milestones due in the next 14 days, slipped milestones, open
+  risks and overdue tasks, plus a risk heat map across all projects. **Print / Save as PDF** gives
+  a clean letterhead-style document: in the print dialog choose "Save as PDF" as the printer.
+- **Import from Excel or CSV:** Projects › **Import from Excel**, a project's Tasks tab ›
+  **Import**, or Settings › Import and export.
+  1. Drop a `.xlsx` or `.csv` file (up to 10 MB) and pick the sheet.
+  2. Match each column to a field (familiar names such as "Owner", "Deadline" or "RAG" are matched
+     for you) or choose Ignore.
+  3. Check the preview: rows in red are skipped (for example, no name, or a target date before the
+     start date); cells in amber are imported with a fallback (an unknown phase becomes the phase
+     you pick, an unknown person is left empty, an unreadable date is left blank).
+  4. Import. You get a count of rows created and skipped. Importing only adds; it never changes or
+     deletes existing data.
+
+  Older `.xls` files need saving as `.xlsx` or `.csv` in Excel first. The file is read in the
+  browser; only the imported rows are saved. Sample files are in `tests/fixtures/`.
+- **Export CSV:** the Projects list, a project's Tasks tab and the Kanban page each have
+  **Export CSV**, which exports what the current filters show. Settings › Import and export
+  downloads everything. The column names match the import, so an export can be edited and imported
+  again (as new items).
+
 ---
 
 ## Recovering the admin role

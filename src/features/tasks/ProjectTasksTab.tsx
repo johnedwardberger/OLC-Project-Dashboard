@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
-import { CheckSquare, Columns3, List, Plus } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { CheckSquare, Columns3, Download, List, Plus, Upload } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Select } from '@/components/ui/select'
@@ -8,6 +8,9 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Alert } from '@/components/ui/alert'
 import { cn } from '@/lib/utils'
 import { useProjects } from '@/features/projects/hooks'
+import { usePeople } from '@/features/people/usePeople'
+import { downloadCsv } from '@/lib/csv'
+import { exportFileName, tasksCsv } from '@/features/export/csvExports'
 import { KanbanBoard } from '@/features/kanban/KanbanBoard'
 import { isStatus, statusColumns } from '@/features/kanban/board-helpers'
 import { emptyTaskFilters, filterTasks, orderAt, statusLabel, type TaskFilters } from './logic'
@@ -20,6 +23,7 @@ import type { Task } from './types'
 export function ProjectTasksTab({ projectId }: { projectId: string }) {
   const { data: tasks, isLoading, error } = useTasks(projectId)
   const { data: projects } = useProjects()
+  const { data: people } = usePeople()
   const update = useUpdateTask()
   const create = useCreateTask()
   const [params, setParams] = useSearchParams()
@@ -56,9 +60,29 @@ export function ProjectTasksTab({ projectId }: { projectId: string }) {
             </button>
           ))}
         </div>
-        <Button className="ml-auto" onClick={() => setCreating(true)}>
-          <Plus aria-hidden="true" strokeWidth={1.5} /> Add task
-        </Button>
+        <div className="ml-auto flex flex-wrap items-center gap-2.5">
+          <Button variant="secondary" asChild>
+            <Link to={`/import?type=tasks&project=${projectId}`}>
+              <Upload aria-hidden="true" strokeWidth={1.5} /> Import
+            </Link>
+          </Button>
+          {tasks?.length ? (
+            <Button
+              variant="secondary"
+              disabled={!shown.length}
+              onClick={() => {
+                const name = projects?.find((p) => p.id === projectId)?.name ?? 'project'
+                downloadCsv(exportFileName(`${name} tasks`), tasksCsv(shown, projects, people))
+                toast.success(`Exported ${shown.length} ${shown.length === 1 ? 'task' : 'tasks'}.`)
+              }}
+            >
+              <Download aria-hidden="true" strokeWidth={1.5} /> Export CSV
+            </Button>
+          ) : null}
+          <Button onClick={() => setCreating(true)}>
+            <Plus aria-hidden="true" strokeWidth={1.5} /> Add task
+          </Button>
+        </div>
       </div>
 
       {tasks?.length ? (
