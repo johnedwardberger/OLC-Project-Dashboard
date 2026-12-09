@@ -160,6 +160,23 @@ The home page shows, for active (non-archived) projects:
 
 ---
 
+## Timeline and Calendar
+
+- **Timeline** shows each active project as a bar from its start to its target date, colored
+  by health, with a line for today. Zoom by day, week, month or quarter. Open a project's row
+  to see its milestones (diamonds) and dated tasks (thin bars).
+  - Drag a bar to move both dates, or drag either end to change one. Keyboard: focus a bar and
+    use the arrow keys (Shift moves a week). Each move has an Undo.
+  - A slipped milestone also shows a hollow diamond at its original date, joined by a dashed
+    line. Dragging a milestone asks for an optional reason, which goes into its date history.
+- **Calendar** shows task due dates and milestones by month, week or as an agenda (phones start
+  on the agenda), each marked with its project's color.
+  - Click an empty day, or its **+**, to add a task or milestone on that day. Click an item to
+    open it. Drag an item to another day to reschedule it (a task with a start date keeps its
+    length).
+
+---
+
 ## Recovering the admin role
 
 If the admin's account is lost, run this one line in the Supabase **SQL Editor**, using the

@@ -42,7 +42,7 @@ export interface TaskDialogProps {
   /** Edit this task; leave out to create one. */
   task?: Task | null
   /** Starting values for a new task. */
-  defaults?: { project_id?: string; status?: TaskStatus }
+  defaults?: { project_id?: string; status?: TaskStatus; due_date?: string }
   /** Hide the project picker (the task belongs to the page's project). */
   fixedProject?: boolean
 }
@@ -76,7 +76,7 @@ function TaskForm({ onOpenChange, task, defaults, fixedProject }: TaskDialogProp
       priority: task?.priority ?? 'med',
       assignee: task?.assignee ?? '',
       start_date: task?.start_date ?? '',
-      due_date: task?.due_date ?? '',
+      due_date: task?.due_date ?? defaults?.due_date ?? '',
       milestone_id: task?.milestone_id ?? '',
     },
   })
