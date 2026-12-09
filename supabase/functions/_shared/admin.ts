@@ -2,7 +2,7 @@
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { RuleError, requireActiveAdmin, type Caller } from './rules.ts'
 
-const ALLOWED_ORIGINS = (Deno.env.get('APP_ORIGINS') ?? 'https://johnedwardberger.github.io,http://localhost:5173')
+const ALLOWED_ORIGINS = (Deno.env.get('APP_ORIGINS') ?? 'https://olc-projectdashboard.github.io,https://johnedwardberger.github.io,http://localhost:5173')
   .split(',')
   .map((s) => s.trim())
   .filter(Boolean)
