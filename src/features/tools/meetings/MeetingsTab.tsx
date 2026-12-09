@@ -15,6 +15,8 @@ import { meetingsApi } from '../hooks'
 import type { Meeting } from '../types'
 import { ActionItems } from './ActionItems'
 import { parseAttendees } from './logic'
+import { ImportMeetingButton } from '@/features/outlook/OutlookButtons'
+import type { MeetingPick } from '@/features/outlook/logic'
 
 const today = () => new Date().toLocaleDateString('en-CA')
 
@@ -49,6 +51,18 @@ export default function MeetingsTab({ projectId }: { projectId: string }) {
       },
     )
 
+  const importMeeting = (m: MeetingPick) =>
+    create.mutate(
+      { project_id: projectId, date: m.date, title: m.title, attendees: m.attendees },
+      {
+        onSuccess: (created) => {
+          open(created.id)
+          toast.success(`Imported "${m.title}" with ${m.attendees.length} attendees.`)
+        },
+        onError: (e) => toast.error(e.message),
+      },
+    )
+
   if (isLoading) return <Skeleton className="h-80" aria-label="Loading meetings" />
   if (error) return <Alert tone="error">{error.message}</Alert>
 
@@ -59,9 +73,12 @@ export default function MeetingsTab({ projectId }: { projectId: string }) {
         title="No meeting notes yet"
         description="Keep dated notes with who attended. Checklist lines become action items you can turn into tasks."
         action={
-          <Button onClick={newMeeting} disabled={create.isPending}>
-            <Plus aria-hidden="true" strokeWidth={1.5} /> New meeting notes
-          </Button>
+          <div className="flex flex-wrap justify-center gap-2.5">
+            <Button onClick={newMeeting} disabled={create.isPending}>
+              <Plus aria-hidden="true" strokeWidth={1.5} /> New meeting notes
+            </Button>
+            <ImportMeetingButton onPick={importMeeting} disabled={create.isPending} />
+          </div>
         }
       />
     )
@@ -73,6 +90,7 @@ export default function MeetingsTab({ projectId }: { projectId: string }) {
         <Button onClick={newMeeting} disabled={create.isPending}>
           <Plus aria-hidden="true" strokeWidth={1.5} /> New meeting notes
         </Button>
+        <ImportMeetingButton onPick={importMeeting} disabled={create.isPending} />
         <ul className="overflow-hidden rounded border border-border bg-surface">
           {list.map((m) => {
             const active = m.id === selected?.id
@@ -99,11 +117,7 @@ export default function MeetingsTab({ projectId }: { projectId: string }) {
         </ul>
       </aside>
       <section aria-label="Meeting notes" className={cn('min-w-0 rounded border border-border bg-surface p-5 sm:p-6', !requested && 'hidden lg:block')}>
-        <button
-          type="button"
-          onClick={() => open(null)}
-          className="mb-3 inline-flex items-center gap-1 text-[13px] text-muted hover:text-ink lg:hidden"
-        >
+        <button type="button" onClick={() => open(null)} className="mb-3 inline-flex items-center gap-1 text-[13px] text-muted hover:text-ink lg:hidden">
           <ChevronLeft aria-hidden="true" strokeWidth={1.5} className="size-4" /> All meetings
         </button>
         {selected ? (

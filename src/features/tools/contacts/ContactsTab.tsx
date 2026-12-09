@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { BookUser, Mail, Pencil, Phone, Plus, Search, Trash2, Unlink } from 'lucide-react'
 import { toast } from 'sonner'
 import { Dialog, DialogClose, DialogContent, DialogFooter } from '@/components/ui/dialog'
+import { FindInOutlookButton } from '@/features/outlook/OutlookButtons'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -96,9 +97,7 @@ export function ContactsTab({ projectId }: { projectId: string }) {
               <div className="flex items-start gap-2">
                 <div className="min-w-0 flex-1">
                   <p className="font-serif text-[17px] text-ink">{c.name}</p>
-                  {c.role || c.organization ? (
-                    <p className="text-[13px] text-muted">{[c.role, c.organization].filter(Boolean).join(', ')}</p>
-                  ) : null}
+                  {c.role || c.organization ? <p className="text-[13px] text-muted">{[c.role, c.organization].filter(Boolean).join(', ')}</p> : null}
                 </div>
                 <Button size="icon" variant="ghost" className="size-8" aria-label={`Edit ${c.name}`} title="Edit" onClick={() => setEditing(c)}>
                   <Pencil aria-hidden="true" strokeWidth={1.5} />
@@ -213,7 +212,15 @@ function PickFromDirectory({ projectId, directory, onDone, onNew }: { projectId:
     <div className="flex flex-col gap-3">
       <div className="relative">
         <Search aria-hidden="true" strokeWidth={1.5} className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
-        <Input autoFocus type="search" aria-label="Search the directory" placeholder="Search by name or organization" value={query} onChange={(e) => setQuery(e.target.value)} className="pl-9" />
+        <Input
+          autoFocus
+          type="search"
+          aria-label="Search the directory"
+          placeholder="Search by name or organization"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          className="pl-9"
+        />
       </div>
       <ul className="max-h-72 overflow-y-auto rounded border border-border">
         {matches.length ? (
@@ -316,6 +323,7 @@ export function ContactForm({ projectId, contact, onDone }: { projectId: string 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       {error ? <Alert tone="error">{error}</Alert> : null}
+      {contact ? null : <FindInOutlookButton onPick={(p) => setV((o) => ({ ...o, ...p }))} />}
       <FormField id="contact-name" label="Name" error={errors.name}>
         <Input value={v.name} maxLength={200} onChange={set('name')} autoComplete="off" />
       </FormField>
