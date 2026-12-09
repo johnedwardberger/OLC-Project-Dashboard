@@ -158,8 +158,12 @@ function OpenNote({ note, projectId, onDeleted }: { note: Note; projectId: strin
   return (
     <>
       <NoteEditor
-        note={note}
-        onSave={(patch) => save.mutateAsync({ id: note.id, patch })}
+        docId={note.id}
+        title={note.title}
+        content={note.content}
+        onSave={({ title, content, text }) =>
+          save.mutateAsync({ id: note.id, patch: { title, content, content_text: text } })
+        }
         meta={
           <>
             <span>

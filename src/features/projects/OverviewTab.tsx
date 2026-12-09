@@ -13,11 +13,22 @@ import { isAdmin } from '@/lib/permissions'
 import { personName, usePeople } from '@/features/people/usePeople'
 import { useDeleteStatusUpdate, useStatusUpdates } from './hooks'
 import { MilestonesSection } from './MilestonesSection'
+import { OpenRisksSection } from '@/features/tools/risks/OpenRisksSection'
+import { RecommendedToolsBanner } from '@/features/tools/ToolsControls'
 import type { Project, StatusUpdate } from './types'
 
-export function OverviewTab({ project, onPostUpdate }: { project: Project; onPostUpdate: () => void }) {
+export function OverviewTab({
+  project,
+  onPostUpdate,
+  onChooseTools,
+}: {
+  project: Project
+  onPostUpdate: () => void
+  onChooseTools: () => void
+}) {
   return (
     <div className="flex max-w-4xl flex-col gap-10">
+      <RecommendedToolsBanner project={project} onChoose={onChooseTools} />
       <section aria-labelledby="about-heading" className="flex flex-col gap-2">
         <h2 id="about-heading" className="label-caps font-sans">
           About
@@ -29,6 +40,7 @@ export function OverviewTab({ project, onPostUpdate }: { project: Project; onPos
         )}
       </section>
       <MilestonesSection projectId={project.id} />
+      {project.enabled_tools.includes('risks') ? <OpenRisksSection projectId={project.id} /> : null}
       <StatusUpdatesSection project={project} onPostUpdate={onPostUpdate} />
     </div>
   )

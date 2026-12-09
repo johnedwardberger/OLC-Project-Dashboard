@@ -10,6 +10,8 @@ import { isTaskOverdue } from '@/features/tasks/logic'
 import type { Task } from '@/features/tasks/types'
 import { healthStrip, isStale, latestUpdates, nextMilestone, slippedMilestones } from '../logic'
 import { Widget } from './Widget'
+import { risksApi } from '@/features/tools/hooks'
+import { isHighOpenRisk } from '@/features/tools/risks/logic'
 
 interface Props {
   projects: Project[]
@@ -24,6 +26,8 @@ const severity = { off_track: 0, at_risk: 1, on_track: 2 }
 
 export function ProjectCards({ projects, tasks, milestones, updates, staleDays, completePhase }: Props) {
   const { data: people } = usePeople()
+  // Open high-score risks, counted only where the Risks tool is on.
+  const { data: risks } = risksApi.useList(null)
   const cards = useMemo(() => {
     const last = latestUpdates(updates)
     return projects
@@ -40,9 +44,10 @@ export function ProjectCards({ projects, tasks, milestones, updates, staleDays, 
           slipped: slippedMilestones(ms).length,
           overdue: tasks.filter((t) => t.project_id === p.id && isTaskOverdue(t)).length,
           stale: isStale(p, latest?.created_at, staleDays, new Date(), completePhase),
+          highRisks: p.enabled_tools.includes('risks') ? (risks ?? []).filter((r) => r.project_id === p.id && isHighOpenRisk(r)).length : 0,
         }
       })
-  }, [projects, tasks, milestones, updates, staleDays, completePhase])
+  }, [projects, tasks, milestones, updates, staleDays, completePhase, risks])
 
   return (
     <Widget
@@ -55,7 +60,7 @@ export function ProjectCards({ projects, tasks, milestones, updates, staleDays, 
       }
     >
       <ul className="grid gap-3 md:grid-cols-2">
-        {cards.map(({ project: p, strip, latest, next, slipped, overdue, stale }) => (
+        {cards.map(({ project: p, strip, latest, next, slipped, overdue, stale, highRisks }) => (
           <li key={p.id} className="flex flex-col gap-3 rounded border border-border bg-surface p-4">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
@@ -71,11 +76,12 @@ export function ProjectCards({ projects, tasks, milestones, updates, staleDays, 
               <HealthBadge health={p.health} />
             </div>
             <HealthStrip cells={strip} />
-            {stale || slipped || overdue ? (
+            {stale || slipped || overdue || highRisks ? (
               <ul className="flex flex-wrap gap-1.5" aria-label="Flags">
                 {stale ? <Flag tone="amber">Stale</Flag> : null}
                 {slipped ? <Flag tone="amber">{slipped === 1 ? 'Slipped' : `${slipped} slipped`}</Flag> : null}
                 {overdue ? <Flag tone="red">{overdue} overdue</Flag> : null}
+                {highRisks ? <Flag tone="red">{highRisks === 1 ? '1 high risk' : `${highRisks} high risks`}</Flag> : null}
               </ul>
             ) : null}
             <dl className="flex flex-col gap-2 text-[13px]">

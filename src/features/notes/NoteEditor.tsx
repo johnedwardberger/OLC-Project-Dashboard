@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { EditorContent, useEditor, useEditorState, type Editor } from '@tiptap/react'
+import { EditorContent, useEditor, useEditorState, type Editor, type JSONContent } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import { Placeholder } from '@tiptap/extension-placeholder'
 import { TaskItem, TaskList } from '@tiptap/extension-list'
@@ -27,17 +27,45 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { FormField } from '@/components/ui/form-field'
 import { cn } from '@/lib/utils'
-import type { Note, NotePatch } from './types'
 
 export type SaveState = 'saved' | 'unsaved' | 'saving' | 'error'
 
 const SAVE_DELAY_MS = 800
 
+export interface DocPatch {
+  title?: string
+  content?: JSONContent
+  text?: string
+}
+
+/** Checklist lines remember the task made from them, so the button isn't offered twice. */
+const ActionTaskItem = TaskItem.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      taskId: {
+        default: null,
+        parseHTML: (el: HTMLElement) => el.getAttribute('data-task-id'),
+        renderHTML: (attrs: { taskId?: string | null }) => (attrs.taskId ? { 'data-task-id': attrs.taskId } : {}),
+      },
+    }
+  },
+})
+
 interface Props {
-  note: Note
-  onSave: (patch: NotePatch) => Promise<unknown>
+  /** Stable id of the document being edited, used for element ids. */
+  docId: string
+  title: string
+  content: JSONContent
+  titlePlaceholder?: string
+  titleLabel?: string
+  onSave: (patch: DocPatch) => Promise<unknown>
   /** Shown beside the save status, between the title and the toolbar. */
   meta: React.ReactNode
+  /** Shown between the status line and the toolbar. */
+  below?: React.ReactNode
+  /** Rendered under the text, with access to the editor. */
+  footer?: (editor: Editor) => React.ReactNode
 }
 
 /**
@@ -45,10 +73,10 @@ interface Props {
  * stops, when you switch notes, and when you leave the page. Mount it with
  * key={note.id} so each note gets a fresh editor.
  */
-export function NoteEditor({ note, onSave, meta }: Props) {
-  const [title, setTitle] = useState(note.title)
+export function NoteEditor({ docId, title: initialTitle, content, titlePlaceholder = 'Untitled note', titleLabel = 'Note title', onSave, meta, below, footer }: Props) {
+  const [title, setTitle] = useState(initialTitle)
   const [state, setState] = useState<SaveState>('saved')
-  const pending = useRef<NotePatch>({})
+  const pending = useRef<DocPatch>({})
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const chain = useRef<Promise<void>>(Promise.resolve())
   const saveRef = useRef(onSave)
@@ -75,7 +103,7 @@ export function NoteEditor({ note, onSave, meta }: Props) {
   }, [])
 
   const queue = useCallback(
-    (patch: NotePatch) => {
+    (patch: DocPatch) => {
       pending.current = { ...pending.current, ...patch }
       setState('unsaved')
       clearTimeout(timer.current)
@@ -102,26 +130,26 @@ export function NoteEditor({ note, onSave, meta }: Props) {
         link: { openOnClick: false, autolink: true, HTMLAttributes: { rel: 'noopener noreferrer nofollow', target: '_blank' } },
       }),
       TaskList,
-      TaskItem.configure({ nested: true }),
+      ActionTaskItem.configure({ nested: true }),
       Placeholder.configure({ placeholder: 'Start writing…' }),
     ],
-    content: note.content,
+    content,
     immediatelyRender: true,
     shouldRerenderOnTransaction: false,
     editorProps: { attributes: { class: 'note-content', 'aria-label': 'Note text', role: 'textbox', 'aria-multiline': 'true' } },
-    onUpdate: ({ editor: e }) => queue({ content: e.getJSON(), content_text: e.getText({ blockSeparator: '\n' }) }),
+    onUpdate: ({ editor: e }) => queue({ content: e.getJSON(), text: e.getText({ blockSeparator: '\n' }) }),
   })
 
   return (
     <div className="flex min-w-0 flex-col">
-      <label htmlFor={`note-title-${note.id}`} className="sr-only">
-        Note title
+      <label htmlFor={`note-title-${docId}`} className="sr-only">
+        {titleLabel}
       </label>
       <input
-        id={`note-title-${note.id}`}
+        id={`note-title-${docId}`}
         value={title}
         maxLength={300}
-        placeholder="Untitled note"
+        placeholder={titlePlaceholder}
         onChange={(e) => {
           setTitle(e.target.value)
           queue({ title: e.target.value })
@@ -138,8 +166,10 @@ export function NoteEditor({ note, onSave, meta }: Props) {
         <SaveStatus state={state} onRetry={flush} />
         {meta}
       </div>
+      {below}
       <Toolbar editor={editor} />
       <EditorContent editor={editor} className="mt-3" />
+      {footer?.(editor)}
     </div>
   )
 }

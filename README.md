@@ -189,6 +189,28 @@ The home page shows, for active (non-archived) projects:
   preview and download uses a link that expires after 5 minutes. Deleting a project also deletes
   its notes and files.
 
+## Optional tools
+
+Each project can switch on extra tools with the **Tools** button in its header. Each tool adds a
+tab. A new project offers **Turn on recommended tools** (Risks and Meetings) on its Overview.
+Turning a tool off hides its tab but keeps its data.
+
+- **Risks:** risks (might happen) and issues (already happening), each with likelihood and impact
+  from 1 to 5. The score is likelihood × impact: 15 or more is high, 5 to 12 medium, 4 or less
+  low. The 5×5 heat map counts items per square; click a square to filter the list. Open risks
+  show on the project Overview, and open high risks are flagged on the Dashboard project cards.
+- **Decisions:** what was decided, why, who decided and when.
+- **Meetings:** dated notes with attendees. Each checklist line in the notes is an action item;
+  **Make task** turns it into a task on the project in one click.
+- **Contacts:** people for this project. Pick someone from the shared contacts directory, or add
+  someone new (and, optionally, to the directory so other projects can use them).
+- **Budget:** line items with planned and actual amounts, totals, variance (planned minus actual),
+  a planned-vs-actual chart by category and a spending-over-time chart. Each chart can also be
+  shown as a table.
+- **Checklists:** templates are shared, ordered lists of tasks. **Add to this project** creates
+  their tasks in To do; **Save this project's tasks** turns a project's tasks into a new template.
+  A "Project kickoff" template is included to start with.
+
 ---
 
 ## Recovering the admin role

@@ -9,12 +9,14 @@ interface Props {
   title: string
   description: React.ReactNode
   confirmLabel: string
+  /** Destructive by default; 'primary' for a confirmation that adds things. */
+  tone?: 'danger' | 'primary'
   /** Throw to show the message in the dialog. */
   onConfirm: () => Promise<void>
 }
 
-/** Used only for destructive actions. */
-export function ConfirmDialog({ open, onOpenChange, title, description, confirmLabel, onConfirm }: Props) {
+/** Asks before an action that's hard to undo. */
+export function ConfirmDialog({ open, onOpenChange, title, description, confirmLabel, tone = 'danger', onConfirm }: Props) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const change = (o: boolean) => {
@@ -33,7 +35,7 @@ export function ConfirmDialog({ open, onOpenChange, title, description, confirmL
           </DialogClose>
           <Button
             type="button"
-            variant="danger"
+            variant={tone}
             disabled={busy}
             onClick={async () => {
               setBusy(true)

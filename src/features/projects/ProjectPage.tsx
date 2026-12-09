@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState } from 'react'
 import { Link, NavLink, Route, Routes, useNavigate, useParams } from 'react-router-dom'
-import { Archive, ArchiveRestore, ChevronLeft, MessageSquarePlus, MoreHorizontal, Pencil, Trash2 } from 'lucide-react'
+import { Archive, ArchiveRestore, ChevronLeft, MessageSquarePlus, MoreHorizontal, Pencil, SlidersHorizontal, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { PageHeader } from '@/components/PageHeader'
 import { HealthBadge } from '@/components/HealthBadge'
@@ -26,10 +26,28 @@ import { OverviewTab } from './OverviewTab'
 import { ActivityTab } from './ActivityTab'
 import { ProjectTasksTab } from '@/features/tasks/ProjectTasksTab'
 import { FilesTab } from '@/features/files/FilesTab'
+import { TOOLS, type ToolKey } from '@/features/tools/registry'
+import { ToolGate, ToolsDialog } from '@/features/tools/ToolsControls'
+import { RisksTab } from '@/features/tools/risks/RisksTab'
+import { DecisionsTab } from '@/features/tools/decisions/DecisionsTab'
+import { ContactsTab } from '@/features/tools/contacts/ContactsTab'
+import { TemplatesTab } from '@/features/tools/templates/TemplatesTab'
 import type { Project } from './types'
 
 // The note editor is large, so it loads only when the Notes tab opens.
 const NotesTab = lazy(() => import('@/features/notes/NotesTab').then((m) => ({ default: m.NotesTab })))
+// Meetings use the same editor; the budget pulls in the charting library.
+const MeetingsTab = lazy(() => import('@/features/tools/meetings/MeetingsTab'))
+const BudgetTab = lazy(() => import('@/features/tools/budget/BudgetTab'))
+
+const toolElement: Record<ToolKey, (projectId: string) => React.ReactNode> = {
+  risks: (id) => <RisksTab projectId={id} />,
+  decisions: (id) => <DecisionsTab projectId={id} />,
+  meetings: (id) => <MeetingsTab projectId={id} />,
+  contacts: (id) => <ContactsTab projectId={id} />,
+  budget: (id) => <BudgetTab projectId={id} />,
+  templates: (id) => <TemplatesTab projectId={id} />,
+}
 
 export default function ProjectPage() {
   const { projectId = '' } = useParams()
@@ -69,6 +87,7 @@ function ProjectView({ project }: { project: Project }) {
   const [editing, setEditing] = useState(false)
   const [posting, setPosting] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [choosingTools, setChoosingTools] = useState(false)
   const base = `/projects/${project.id}`
 
   const setArchived = (archived: boolean) => {
@@ -132,12 +151,15 @@ function ProjectView({ project }: { project: Project }) {
             ) : null}
           </dl>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button onClick={() => setPosting(true)}>
             <MessageSquarePlus aria-hidden="true" strokeWidth={1.5} /> Post status update
           </Button>
           <Button variant="secondary" onClick={() => setEditing(true)}>
             <Pencil aria-hidden="true" strokeWidth={1.5} /> Edit
+          </Button>
+          <Button variant="secondary" onClick={() => setChoosingTools(true)}>
+            <SlidersHorizontal aria-hidden="true" strokeWidth={1.5} /> Tools
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger
@@ -171,6 +193,7 @@ function ProjectView({ project }: { project: Project }) {
           { to: `${base}/tasks`, label: 'Tasks', end: false },
           { to: `${base}/notes`, label: 'Notes', end: false },
           { to: `${base}/files`, label: 'Files', end: false },
+          ...TOOLS.filter((t) => project.enabled_tools.includes(t.key)).map((t) => ({ to: `${base}/${t.key}`, label: t.label, end: false })),
           { to: `${base}/activity`, label: 'Activity', end: false },
         ].map((t) => (
           <NavLink
@@ -190,7 +213,10 @@ function ProjectView({ project }: { project: Project }) {
       </nav>
 
       <Routes>
-        <Route index element={<OverviewTab project={project} onPostUpdate={() => setPosting(true)} />} />
+        <Route
+          index
+          element={<OverviewTab project={project} onPostUpdate={() => setPosting(true)} onChooseTools={() => setChoosingTools(true)} />}
+        />
         <Route path="tasks" element={<ProjectTasksTab projectId={project.id} />} />
         <Route
           path="notes"
@@ -201,17 +227,29 @@ function ProjectView({ project }: { project: Project }) {
           }
         />
         <Route path="files" element={<FilesTab projectId={project.id} />} />
+        {TOOLS.map((t) => (
+          <Route
+            key={t.key}
+            path={t.key}
+            element={
+              <ToolGate project={project} tool={t.key}>
+                <Suspense fallback={<Skeleton className="h-80" aria-label={`Loading ${t.label}`} />}>{toolElement[t.key](project.id)}</Suspense>
+              </ToolGate>
+            }
+          />
+        ))}
         <Route path="activity" element={<ActivityTab projectId={project.id} />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
 
       <ProjectFormDialog open={editing} onOpenChange={setEditing} project={project} />
       <StatusUpdateDialog open={posting} onOpenChange={setPosting} project={project} />
+      <ToolsDialog project={project} open={choosingTools} onOpenChange={setChoosingTools} />
       <ConfirmDialog
         open={deleting}
         onOpenChange={setDeleting}
         title={`Delete ${project.name}?`}
-        description="This permanently removes the project with its status updates, milestones, tasks, notes and files. It can't be undone. To keep it out of the way instead, archive it."
+        description="This permanently removes the project with its status updates, milestones, tasks, notes, files and tool data. It can't be undone. To keep it out of the way instead, archive it."
         confirmLabel="Delete project"
         onConfirm={async () => {
           await remove.mutateAsync(project.id)
