@@ -1,6 +1,6 @@
 import { memo, useDeferredValue, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Download, FolderKanban, Plus, Search, Upload } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Download, FolderKanban, Layers, Plus, Search, Upload, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { PageHeader } from '@/components/PageHeader'
 import { EmptyState } from '@/components/EmptyState'
@@ -59,6 +59,7 @@ export default function ProjectsPage() {
   const tags = useMemo(() => allTags(projects ?? []), [projects])
   const [grouped, setGrouped] = useStoredFlag(GROUP_KEY, true)
   const [collapsed, setCollapsed] = useCollapsedSectors()
+  const [hintDismissed, setHintDismissed] = useStoredFlag(HINT_KEY, false)
   const deferredFilters = useDeferredValue(filters)
   const rows = useMemo(
     () =>
@@ -235,6 +236,8 @@ export default function ProjectsPage() {
                 </label>
               </span>
             </nav>
+          ) : !hintDismissed && !(projects ?? []).some((p) => p.sector) ? (
+            <SectorHint onDismiss={() => setHintDismissed(true)} />
           ) : null}
 
           {rows.length === 0 ? (
@@ -434,6 +437,7 @@ function DateCell({ label, value, onChange }: { label: string; value: string | n
 
 const GROUP_KEY = 'olc.projects.groupBySector'
 const COLLAPSED_KEY = 'olc.projects.collapsedSectors'
+const HINT_KEY = 'olc.projects.sectorHintDismissed'
 
 function readStorage(key: string): string | null {
   try {
@@ -530,5 +534,21 @@ function SectorHeaderRow({ group, open, canCollapse, onToggle }: { group: Sector
         </button>
       </th>
     </tr>
+  )
+}
+
+/** Shown until the first project gets a sector, so the grouping can be found. */
+function SectorHint({ onDismiss }: { onDismiss: () => void }) {
+  return (
+    <p className="-mt-1 flex items-center gap-2 rounded border border-border bg-surface px-3 py-2 text-[13px] text-muted">
+      <Layers aria-hidden="true" strokeWidth={1.5} className="size-4 shrink-0" />
+      <span className="flex-1">
+        <span className="font-semibold text-ink">Group projects by sector:</span> open a project, click Edit and give it a sector. Projects
+        with the same sector are listed together here.
+      </span>
+      <Button size="icon" variant="ghost" className="size-7 shrink-0" aria-label="Dismiss the sector tip" title="Dismiss" onClick={onDismiss}>
+        <X aria-hidden="true" strokeWidth={1.5} />
+      </Button>
+    </p>
   )
 }
