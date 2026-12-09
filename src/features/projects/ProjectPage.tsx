@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Link, NavLink, Route, Routes, useNavigate, useParams } from 'react-router-dom'
 import { Archive, ArchiveRestore, ChevronLeft, MessageSquarePlus, MoreHorizontal, Pencil, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -25,7 +25,11 @@ import { StatusUpdateDialog } from './StatusUpdateDialog'
 import { OverviewTab } from './OverviewTab'
 import { ActivityTab } from './ActivityTab'
 import { ProjectTasksTab } from '@/features/tasks/ProjectTasksTab'
+import { FilesTab } from '@/features/files/FilesTab'
 import type { Project } from './types'
+
+// The note editor is large, so it loads only when the Notes tab opens.
+const NotesTab = lazy(() => import('@/features/notes/NotesTab').then((m) => ({ default: m.NotesTab })))
 
 export default function ProjectPage() {
   const { projectId = '' } = useParams()
@@ -165,6 +169,8 @@ function ProjectView({ project }: { project: Project }) {
         {[
           { to: base, label: 'Overview', end: true },
           { to: `${base}/tasks`, label: 'Tasks', end: false },
+          { to: `${base}/notes`, label: 'Notes', end: false },
+          { to: `${base}/files`, label: 'Files', end: false },
           { to: `${base}/activity`, label: 'Activity', end: false },
         ].map((t) => (
           <NavLink
@@ -186,6 +192,15 @@ function ProjectView({ project }: { project: Project }) {
       <Routes>
         <Route index element={<OverviewTab project={project} onPostUpdate={() => setPosting(true)} />} />
         <Route path="tasks" element={<ProjectTasksTab projectId={project.id} />} />
+        <Route
+          path="notes"
+          element={
+            <Suspense fallback={<Skeleton className="h-80" aria-label="Loading notes" />}>
+              <NotesTab projectId={project.id} />
+            </Suspense>
+          }
+        />
+        <Route path="files" element={<FilesTab projectId={project.id} />} />
         <Route path="activity" element={<ActivityTab projectId={project.id} />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
@@ -196,7 +211,7 @@ function ProjectView({ project }: { project: Project }) {
         open={deleting}
         onOpenChange={setDeleting}
         title={`Delete ${project.name}?`}
-        description="This permanently removes the project with its status updates and milestones. It can't be undone. To keep it out of the way instead, archive it."
+        description="This permanently removes the project with its status updates, milestones, tasks, notes and files. It can't be undone. To keep it out of the way instead, archive it."
         confirmLabel="Delete project"
         onConfirm={async () => {
           await remove.mutateAsync(project.id)

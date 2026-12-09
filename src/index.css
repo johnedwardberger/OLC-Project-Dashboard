@@ -46,3 +46,71 @@
     align-self: flex-start;
   }
 }
+
+/* Rich-text notes (TipTap) */
+@layer components {
+  .note-content {
+    @apply min-h-64 text-[15px] leading-relaxed text-ink outline-none;
+  }
+  .note-content:focus-visible {
+    outline: none;
+  }
+  .note-content > * + * {
+    margin-top: 0.75em;
+  }
+  .note-content h2 {
+    @apply mt-6 font-serif text-xl text-ink;
+  }
+  .note-content h3 {
+    @apply mt-5 text-base font-semibold text-ink;
+  }
+  .note-content ul {
+    @apply list-disc pl-6;
+  }
+  .note-content ol {
+    @apply list-decimal pl-6;
+  }
+  .note-content li > p {
+    margin: 0;
+  }
+  .note-content li + li {
+    margin-top: 0.25em;
+  }
+  .note-content ul[data-type='taskList'] {
+    @apply list-none pl-0;
+  }
+  .note-content ul[data-type='taskList'] li {
+    @apply flex items-start gap-2;
+  }
+  .note-content ul[data-type='taskList'] li > label {
+    @apply mt-[0.3em] shrink-0;
+  }
+  .note-content ul[data-type='taskList'] li > label input {
+    @apply size-4 accent-navy;
+  }
+  .note-content ul[data-type='taskList'] li > div {
+    @apply min-w-0 flex-1;
+  }
+  .note-content ul[data-type='taskList'] li[data-checked='true'] > div {
+    @apply text-muted line-through;
+  }
+  .note-content blockquote {
+    @apply border-l-2 border-brass pl-4 text-muted italic;
+  }
+  .note-content a {
+    @apply text-navy underline underline-offset-2;
+  }
+  .note-content code {
+    @apply rounded-sm bg-page px-1 py-px font-mono text-[13px];
+  }
+  .note-content pre {
+    @apply overflow-x-auto rounded bg-page p-3 font-mono text-[13px];
+  }
+  .note-content hr {
+    @apply my-6 border-border;
+  }
+  .note-content p.is-editor-empty:first-child::before {
+    content: attr(data-placeholder);
+    @apply pointer-events-none float-left h-0 text-muted/70;
+  }
+}

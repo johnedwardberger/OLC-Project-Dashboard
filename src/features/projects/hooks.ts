@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import type { Health } from '@/lib/health'
+import { filesApi } from '@/features/files/api'
 import { projectsApi } from './api'
 import type { Project, ProjectInput, ProjectPatch } from './types'
 
@@ -113,7 +114,12 @@ export function useDeleteProject() {
   const qc = useQueryClient()
   const refresh = useRefreshProject()
   return useMutation({
-    mutationFn: (id: string) => projectsApi.remove(id),
+    // The project's file rows go with it, so note the stored objects first and clear them after.
+    mutationFn: async (id: string) => {
+      const paths = await filesApi.storedPaths(id)
+      await projectsApi.remove(id)
+      await filesApi.removeObjects(paths)
+    },
     onSuccess: (_d, id) => {
       qc.setQueryData<Project[]>(projectKeys.list, (old) => old?.filter((p) => p.id !== id))
       qc.removeQueries({ queryKey: projectKeys.detail(id) })
