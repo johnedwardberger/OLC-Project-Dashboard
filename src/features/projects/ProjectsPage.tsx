@@ -25,6 +25,8 @@ import {
   type SortKey,
 } from './list-logic'
 import { ProjectFormDialog } from './ProjectFormDialog'
+import { StaleFlag } from '@/features/tracking/AlertFlags'
+import { useStaleProjects } from '@/features/tracking/alerts'
 import type { Project, ProjectPatch } from './types'
 
 const columns: { key: SortKey | null; label: string; className?: string }[] = [
@@ -44,6 +46,7 @@ export default function ProjectsPage() {
   const [filters, setFilters] = useState<ProjectFilters>(emptyFilters)
   const [sort, setSort] = useState<Sort>({ key: 'name', dir: 'asc' })
   const [creating, setCreating] = useState(false)
+  const stale = useStaleProjects()
 
   const phases = useMemo(() => phaseOptions(settings, ...(projects ?? []).map((p) => p.phase)), [settings, projects])
   const tags = useMemo(() => allTags(projects ?? []), [projects])
@@ -193,7 +196,7 @@ export default function ProjectsPage() {
                 </thead>
                 <tbody>
                   {rows.map((p) => (
-                    <ProjectRow key={p.id} project={p} phases={phases} />
+                    <ProjectRow key={p.id} project={p} phases={phases} stale={stale.has(p.id)} />
                   ))}
                 </tbody>
               </table>
@@ -232,7 +235,7 @@ function FilterSelect({
   )
 }
 
-function ProjectRow({ project: p, phases }: { project: Project; phases: string[] }) {
+function ProjectRow({ project: p, phases, stale }: { project: Project; phases: string[]; stale: boolean }) {
   const { data: people } = usePeople()
   const update = useUpdateProject()
   const save = (patch: ProjectPatch) => update.mutate({ id: p.id, patch })
@@ -253,6 +256,7 @@ function ProjectRow({ project: p, phases }: { project: Project; phases: string[]
         <Link to={`/projects/${p.id}`} className="font-semibold text-ink hover:text-navy hover:underline">
           {p.name}
         </Link>
+        {stale ? <StaleFlag className="ml-2 align-middle" /> : null}
         {p.client ? <div className="text-[13px] text-muted">{p.client}</div> : null}
         {p.archived ? <div className="label-caps mt-0.5">Archived</div> : null}
       </td>

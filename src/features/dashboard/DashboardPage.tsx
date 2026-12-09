@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, lazy, Suspense } from 'react'
 import { Link } from 'react-router-dom'
 import { FolderKanban } from 'lucide-react'
 import { PageHeader } from '@/components/PageHeader'
@@ -15,6 +15,9 @@ import { ProjectCards } from './widgets/ProjectCards'
 import { NeedsAttention } from './widgets/NeedsAttention'
 import { ThisWeek } from './widgets/ThisWeek'
 import { RecentActivity } from './widgets/RecentActivity'
+
+// The chart library is large, so the chart widgets load after the rest of the page.
+const TrackingWidgets = lazy(() => import('./widgets/TrackingWidgets'))
 
 export default function DashboardPage() {
   const { profile } = useAuth()
@@ -68,6 +71,9 @@ export default function DashboardPage() {
                 staleDays={staleDays}
                 completePhase={phases?.[phases.length - 1]}
               />
+              <Suspense fallback={<Skeleton className="h-72" aria-label="Loading charts" />}>
+                <TrackingWidgets tasks={data.tasks} />
+              </Suspense>
               <RecentActivity />
             </div>
             {/* On phones, what needs attention comes first. */}
