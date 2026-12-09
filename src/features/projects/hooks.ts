@@ -11,6 +11,8 @@ export const projectKeys = {
   updates: (id: string) => ['projects', 'updates', id] as const,
   milestones: (id: string) => ['projects', 'milestones', id] as const,
   milestoneChanges: (id: string) => ['projects', 'milestone-changes', id] as const,
+  allMilestones: ['projects', 'all-milestones'] as const,
+  allUpdates: ['projects', 'all-updates'] as const,
   activity: (id: string | null) => ['activity', id ?? 'all'] as const,
 }
 
@@ -47,6 +49,14 @@ export function useMilestoneChanges(projectId: string, milestoneIds: string[] | 
     queryFn: () => projectsApi.milestoneChanges(milestoneIds ?? []),
     enabled: Boolean(milestoneIds),
   })
+}
+
+export function useAllMilestones() {
+  return useQuery({ queryKey: projectKeys.allMilestones, queryFn: projectsApi.allMilestones })
+}
+
+export function useAllStatusUpdates() {
+  return useQuery({ queryKey: projectKeys.allUpdates, queryFn: projectsApi.allStatusUpdates })
 }
 
 export function useActivity(projectId: string | null) {

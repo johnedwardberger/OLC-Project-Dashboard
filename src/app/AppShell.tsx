@@ -8,6 +8,7 @@ import { UserMenu } from './UserMenu'
 import { QuickAddTask } from '@/features/tasks/QuickAddTask'
 import { useRealtimeSync } from '@/lib/realtime'
 import { useAuth } from '@/features/auth/auth-context'
+import { useAttention } from '@/features/dashboard/useDashboardData'
 
 interface RouteHandle {
   title?: string
@@ -17,6 +18,7 @@ export function AppShell() {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const { profile } = useAuth()
   useRealtimeSync(profile?.id)
+  const { count: attentionCount } = useAttention()
   const matches = useMatches()
   const title = [...matches].reverse().map((m) => (m.handle as RouteHandle | undefined)?.title).find(Boolean)
 
@@ -37,7 +39,7 @@ export function AppShell() {
         Skip to content
       </a>
       <aside className="sticky top-0 hidden h-screen w-[232px] shrink-0 md:block">
-        <Sidebar />
+        <Sidebar attentionCount={attentionCount} />
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -51,7 +53,7 @@ export function AppShell() {
             </SheetTrigger>
             <SheetContent>
               <SheetTitle className="sr-only">Menu</SheetTitle>
-              <Sidebar onNavigate={() => setDrawerOpen(false)} />
+              <Sidebar attentionCount={attentionCount} onNavigate={() => setDrawerOpen(false)} />
             </SheetContent>
           </Sheet>
           <div className="ml-auto flex items-center gap-2.5">
