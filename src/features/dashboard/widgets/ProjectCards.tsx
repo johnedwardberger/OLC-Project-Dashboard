@@ -67,7 +67,8 @@ export function ProjectCards({ projects, tasks, milestones, updates, staleDays, 
 
   const [query, setQuery] = useState('')
   const q = useDeferredValue(query).trim().toLowerCase()
-  const [collapsed, setCollapsed] = useStoredSet(COLLAPSED_KEY)
+  // Sectors start closed; the ones you open are remembered.
+  const [openSectors, setOpenSector] = useStoredSet(OPEN_KEY)
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set())
   const toggleDetails = (id: string) =>
     setExpanded((prev) => {
@@ -115,10 +116,10 @@ export function ProjectCards({ projects, tasks, milestones, updates, staleDays, 
         <div className="flex flex-col gap-2.5">
           {groups.map((g) => {
             const key = g.sector.toLowerCase()
-            const open = q !== '' || !collapsed.has(key)
+            const open = q !== '' || openSectors.has(key)
             return (
               <section key={key || '(none)'} className="rounded border border-border bg-surface">
-                <SectorHeader sector={g.sector} cards={g.cards} open={open} canCollapse={q === ''} onToggle={() => setCollapsed(key, open)} />
+                <SectorHeader sector={g.sector} cards={g.cards} open={open} canCollapse={q === ''} onToggle={() => setOpenSector(key, !open)} />
                 {open ? <ul className="border-t border-border">{g.cards.map(row)}</ul> : null}
               </section>
             )
@@ -131,7 +132,7 @@ export function ProjectCards({ projects, tasks, milestones, updates, staleDays, 
   )
 }
 
-const COLLAPSED_KEY = 'olc.dashboard.collapsedSectors'
+const OPEN_KEY = 'olc.dashboard.openSectors'
 const dotFill = { on_track: 'bg-strip-green', at_risk: 'bg-strip-amber', off_track: 'bg-strip-red' } as const
 
 function healthTally(cards: Card[]): string {

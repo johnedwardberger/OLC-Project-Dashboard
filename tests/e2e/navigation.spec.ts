@@ -4,7 +4,8 @@ test('dashboard loads with the workspace projects', async ({ page, mock }) => {
   void mock
   await page.goto('./')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-  await expect(page.getByText('Website redesign').first()).toBeVisible()
+  // Sectors start closed, so look for the sector the project sits in.
+  await expect(page.getByRole('region', { name: 'Projects' }).getByRole('button', { name: /National Engagement/ })).toBeVisible()
 })
 
 test('command palette finds a task and opens it', async ({ page, mock, isMobile }) => {

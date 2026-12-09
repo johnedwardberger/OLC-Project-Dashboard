@@ -59,7 +59,8 @@ export default function ProjectsPage() {
   const phases = useMemo(() => phaseOptions(settings, ...(projects ?? []).map((p) => p.phase)), [settings, projects])
   const tags = useMemo(() => allTags(projects ?? []), [projects])
   const [grouped, setGrouped] = useStoredFlag(GROUP_KEY, true)
-  const [collapsed, setCollapsed] = useStoredSet(COLLAPSED_KEY)
+  // Sectors start closed; the ones you open are remembered.
+  const [openSectors, setOpenSector] = useStoredSet(OPEN_KEY)
   const [hintDismissed, setHintDismissed] = useStoredFlag(HINT_KEY, false)
   const deferredFilters = useDeferredValue(filters)
   const rows = useMemo(
@@ -86,10 +87,10 @@ export default function ProjectsPage() {
   const hasUnsectored = (sectorCounts.counts.get('') ?? 0) > 0
   // With no sectors at all there is nothing to group by.
   const groups = useMemo(() => (grouped && sectors.length ? groupBySector(rows) : null), [grouped, sectors.length, rows])
-  // While searching, show every match rather than hiding some in collapsed sectors.
-  const searching = deferredFilters.search.trim() !== ''
-  const isOpen = (g: SectorGroup) => searching || !collapsed.has(g.sector.toLowerCase())
-  const toggleGroup = (g: SectorGroup) => setCollapsed(g.sector.toLowerCase(), isOpen(g))
+  // While searching, or after picking one sector's chip, show every match rather than closed sectors.
+  const searching = deferredFilters.search.trim() !== '' || deferredFilters.sector !== ''
+  const isOpen = (g: SectorGroup) => searching || openSectors.has(g.sector.toLowerCase())
+  const toggleGroup = (g: SectorGroup) => setOpenSector(g.sector.toLowerCase(), !isOpen(g))
 
   return (
     <>
@@ -225,7 +226,7 @@ export default function ProjectsPage() {
                     size="sm"
                     onClick={() => {
                       const anyOpen = groups.some(isOpen)
-                      for (const g of groups) setCollapsed(g.sector.toLowerCase(), anyOpen)
+                      for (const g of groups) setOpenSector(g.sector.toLowerCase(), !anyOpen)
                     }}
                   >
                     {groups.some(isOpen) ? 'Collapse all' : 'Expand all'}
@@ -437,7 +438,7 @@ function DateCell({ label, value, onChange }: { label: string; value: string | n
 }
 
 const GROUP_KEY = 'olc.projects.groupBySector'
-const COLLAPSED_KEY = 'olc.projects.collapsedSectors'
+const OPEN_KEY = 'olc.projects.openSectors'
 const HINT_KEY = 'olc.projects.sectorHintDismissed'
 
 function SectorChip({ label, count, active, onClick }: { label: string; count: number; active: boolean; onClick: () => void }) {

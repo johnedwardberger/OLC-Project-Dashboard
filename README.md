@@ -117,8 +117,9 @@ SMTP Settings**.
   archived** to see archived projects.
 - **Sectors** nest projects under a mission theme (for example *International Partnerships*).
   Set a project's sector in **New project** or **Edit**; type a new name to start a sector. The
-  list is grouped by sector: click a sector's heading to collapse or expand it (the page remembers
-  this in your browser), or click a sector chip above the table to show only that sector. Untick
+  list is grouped by sector, and sectors start closed: click a sector's heading to open or close it
+  (the page remembers which ones you opened, in your browser), or click a sector chip above the
+  table to show only that sector, already open. Untick
   **Group by sector** for one flat list. Every sector move is in the project's **Activity**.
 - **Import from Excel** understands a sheet laid out like *Main Mission Theme | Initiative*: a row
   that holds only a theme becomes the sector for the initiatives below it, until the next theme.
@@ -156,8 +157,8 @@ The home page shows, for active (non-archived) projects:
   tasks, and milestones due in the next 14 days.
 - **Projects**, grouped by sector when projects have sectors. Each sector heading shows one
   colored dot per project and a count such as "1 off track · 2 at risk", so health is visible
-  even when the sector is collapsed (click the heading; the page remembers this in your
-  browser). Each project is one line, worst health first: health dot, name, phase and lead,
+  without opening it. Sectors start closed; click a heading to open it (the page remembers which
+  ones you opened, in your browser). Each project is one line, worst health first: health dot, name, phase and lead,
   flags for **Stale**, **Slipped**, overdue tasks and high risks, a 12-week **health strip**
   (one block per week, colored by that week's last status update; grey means no update that
   week, and hovering shows the update) and its health. Click the arrow to open its details in
