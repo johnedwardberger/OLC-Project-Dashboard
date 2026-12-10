@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { ArrowDown, ArrowUp, Mail, Pencil, Plus, Search, Tag, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, FileSpreadsheet, Mail, Pencil, Plus, Search, Tag, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
 import { Button } from '@/components/ui/button'
@@ -14,6 +14,7 @@ import { friendlyDbError } from '@/features/projects/api'
 import { projectKeys, useProjects } from '@/features/projects/hooks'
 import { contactsApi } from '@/features/tools/hooks'
 import { ContactForm } from '@/features/tools/contacts/ContactsTab'
+import { ContactsImportDialog } from '@/features/tools/contacts/ContactsImportDialog'
 import { TemplatesTab } from '@/features/tools/templates/TemplatesTab'
 import type { Contact } from '@/features/tools/types'
 import { DEFAULT_PHASES, useAppSettings, type AppSettings } from './useAppSettings'
@@ -345,6 +346,7 @@ function DirectoryCard() {
   const [query, setQuery] = useState('')
   const [editing, setEditing] = useState<Contact | 'new' | null>(null)
   const [deleting, setDeleting] = useState<Contact | null>(null)
+  const [uploading, setUploading] = useState(false)
   const directory = (contacts ?? []).filter((c) => c.project_id === null)
   const q = query.trim().toLowerCase()
   const shown = q ? directory.filter((c) => [c.name, c.organization, c.role, c.email].some((x) => x.toLowerCase().includes(q))) : directory
@@ -369,6 +371,9 @@ function DirectoryCard() {
         </div>
         <Button onClick={() => setEditing('new')}>
           <Plus aria-hidden="true" strokeWidth={1.5} /> Add contact
+        </Button>
+        <Button variant="secondary" onClick={() => setUploading(true)}>
+          <FileSpreadsheet aria-hidden="true" strokeWidth={1.5} /> Upload Excel
         </Button>
       </div>
       {error ? <Alert tone="error">{error.message}</Alert> : null}
@@ -413,6 +418,7 @@ function DirectoryCard() {
           ) : null}
         </DialogContent>
       </Dialog>
+      <ContactsImportDialog open={uploading} onOpenChange={setUploading} existingEmails={directory.map((c) => c.email)} />
       <ConfirmDialog
         open={Boolean(deleting)}
         onOpenChange={(o) => !o && setDeleting(null)}
